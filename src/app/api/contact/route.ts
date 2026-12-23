@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { rejectDisallowedBrowserPost } from "@/lib/security/browser-post";
 import { isProduction } from "@/lib/security/env";
 import { contactBodySchema } from "@/lib/security/schemas";
 import { clientIp } from "@/lib/security/rate-limit";
+import { guardBrowserPost, readJsonBody } from "@/lib/security/request-guard";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { SITE } from "@/lib/site";
 
@@ -11,18 +11,13 @@ export function GET() {
 }
 
 export async function POST(request: Request) {
-  const blocked = await rejectDisallowedBrowserPost(request, "contact");
+  const blocked = await guardBrowserPost(request, "contact");
   if (blocked) return blocked;
 
-  let json: unknown;
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  try {
-    json = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
-
-  const parsed = contactBodySchema.safeParse(json);
+  const parsed = contactBodySchema.safeParse(body.json);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message || "Invalid request.";
     return NextResponse.json({ error: message }, { status: 400 });

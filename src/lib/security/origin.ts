@@ -8,29 +8,19 @@ function normalizeOrigin(value: string): string | null {
   }
 }
 
-function originFromEnvUrl(raw: string | undefined): string | null {
+function addOrigin(origins: Set<string>, raw: string | undefined) {
   const value = raw?.trim();
-  if (!value) return null;
-  return normalizeOrigin(value.startsWith("http") ? value : `https://${value}`);
+  if (!value) return;
+
+  try {
+    const url = new URL(value.startsWith("http") ? value : `https://${value}`);
+    origins.add(url.origin);
+  } catch {
+    /* ignore invalid host values */
+  }
 }
 
-/**
- * Netlify deploy-preview / branch-deploy origin.
- * `CONTEXT` is production | deploy-preview | branch-deploy | dev.
- * Production deploys stay on `NEXT_PUBLIC_SITE_URL` only.
- */
-export function previewDeployOrigin(): string | null {
-  const context = process.env.CONTEXT?.trim();
-  if (!context || context === "production") return null;
-
-  return (
-    originFromEnvUrl(process.env.DEPLOY_PRIME_URL) ||
-    originFromEnvUrl(process.env.DEPLOY_URL) ||
-    originFromEnvUrl(process.env.URL)
-  );
-}
-
-function addWwwVariant(origins: Set<string>, origin: string) {
+function addWwwAndApex(origins: Set<string>, origin: string) {
   try {
     const url = new URL(origin);
     if (url.hostname.startsWith("www.")) {
@@ -49,8 +39,7 @@ export function allowedOrigins(): string[] {
   const configured = getConfiguredSiteOrigin();
   if (configured) {
     origins.add(configured);
-    // Accept www even when canonical is apex (redirect should make this rare).
-    addWwwVariant(origins, configured);
+    addWwwAndApex(origins, configured);
   }
 
   if (!isProduction()) {
@@ -58,8 +47,15 @@ export function allowedOrigins(): string[] {
     origins.add("http://127.0.0.1:3000");
   }
 
-  const preview = previewDeployOrigin();
-  if (preview) origins.add(preview);
+  // Preview and unique deploy URLs. Netlify sets these on production and previews.
+  addOrigin(origins, process.env.URL);
+  addOrigin(origins, process.env.DEPLOY_PRIME_URL);
+  addOrigin(origins, process.env.DEPLOY_URL);
+
+  // Keep Vercel preview hosts working until DNS moves off the old project.
+  if (!isProduction()) {
+    addOrigin(origins, process.env.VERCEL_URL);
+  }
 
   return [...origins];
 }

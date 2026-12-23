@@ -28,7 +28,7 @@ function PayOffers({ offerings }: { offerings: PayOffering[] }) {
         <CheckoutTurnstile />
       </div>
 
-      <div className={`mt-8 grid gap-4 ${offerings.length > 1 ? "md:grid-cols-2" : ""}`}>
+      <div className={`mt-8 grid gap-4 pb-24 ${offerings.length > 1 ? "md:grid-cols-2" : ""}`}>
         {offerings.map((offering) => (
           <article
             key={offering.id}
@@ -38,7 +38,7 @@ function PayOffers({ offerings }: { offerings: PayOffering[] }) {
               {offering.title}
             </h3>
             <p className="mt-3 flex-1 text-sm leading-relaxed text-pearl/65">{offering.description}</p>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-6 flex flex-col items-start gap-4">
               <p className="font-[family-name:var(--font-cinzel)] text-xl text-gold-hot">
                 {formatUsd(offering.amountCents)}
               </p>

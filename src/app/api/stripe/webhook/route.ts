@@ -15,7 +15,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Missing signature." }, { status: 400 });
   }
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 65_536) {
+    return NextResponse.json({ error: "Invalid payload." }, { status: 413 });
+  }
+
   const payload = await request.text();
+  if (payload.length > 65_536) {
+    return NextResponse.json({ error: "Invalid payload." }, { status: 413 });
+  }
 
   let event;
   try {

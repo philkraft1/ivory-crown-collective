@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { rejectDisallowedBrowserPost } from "@/lib/security/browser-post";
+import { getConfiguredSiteOrigin, isProduction } from "@/lib/security/env";
+import { isAllowedBrowserOrigin } from "@/lib/security/origin";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -18,11 +19,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const blocked = await rejectDisallowedBrowserPost(
-    request,
-    pathname === "/api/contact" ? "contact" : "checkout",
-  );
-  if (blocked) return blocked;
+  if (isProduction() && !getConfiguredSiteOrigin()) {
+    return NextResponse.json(
+      { error: "Service temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+
+  // Fast reject at the edge. Handlers repeat origin checks and own rate limits
+  // so a Proxy bypass cannot skip authorization or consume the limit twice.
+  if (!isAllowedBrowserOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
 
   return NextResponse.next();
 }
