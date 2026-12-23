@@ -42,17 +42,25 @@ function getLimiter(kind: LimitKind): Ratelimit | null {
 }
 
 export function clientIp(request: Request): string {
+  // Prefer platform-set client IP headers. The first X-Forwarded-For hop is
+  // visitor-controlled unless a trusted proxy overwrites it.
+  const platformIp =
+    request.headers.get("x-nf-client-connection-ip")?.trim() ||
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("x-real-ip")?.trim();
+  if (platformIp) return platformIp;
+
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const hops = forwarded
+      .split(",")
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    const last = hops[hops.length - 1];
+    if (last) return last;
   }
 
-  return (
-    request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("cf-connecting-ip")?.trim() ||
-    "unknown"
-  );
+  return "unknown";
 }
 
 export type RateLimitResult =
@@ -78,20 +86,33 @@ export async function enforceRateLimit(
   }
 
   const ip = clientIp(request);
-  const result = await limiter.limit(`${kind}:${ip}`);
 
-  if (!result.success) {
-    const retryAfter = Math.max(
-      1,
-      Math.ceil((result.reset - Date.now()) / 1000),
-    );
-    return {
-      ok: false,
-      status: 429,
-      error: "Too many requests. Please try again shortly.",
-      retryAfter,
-    };
+  try {
+    const result = await limiter.limit(`${kind}:${ip}`);
+
+    if (!result.success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((result.reset - Date.now()) / 1000),
+      );
+      return {
+        ok: false,
+        status: 429,
+        error: "Too many requests. Please try again shortly.",
+        retryAfter,
+      };
+    }
+
+    return { ok: true, remaining: result.remaining };
+  } catch (error) {
+    console.error("Rate limit check failed:", error);
+    if (isProduction()) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Service temporarily unavailable.",
+      };
+    }
+    return { ok: true };
   }
-
-  return { ok: true, remaining: result.remaining };
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOffering, randomIntegrationSuffix } from "@/lib/payments";
 import { checkoutIdempotencyKey } from "@/lib/security/idempotency";
 import { clientIp } from "@/lib/security/rate-limit";
+import { guardBrowserPost, readJsonBody } from "@/lib/security/request-guard";
 import {
   checkoutBodySchema,
   isAllowedStripeCheckoutUrl,
@@ -15,15 +16,13 @@ export function GET() {
 }
 
 export async function POST(request: Request) {
-  let json: unknown;
+  const blocked = await guardBrowserPost(request, "checkout");
+  if (blocked) return blocked;
 
-  try {
-    json = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = checkoutBodySchema.safeParse(json);
+  const parsed = checkoutBodySchema.safeParse(body.json);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message || "Invalid request.";
     return NextResponse.json({ error: message }, { status: 400 });

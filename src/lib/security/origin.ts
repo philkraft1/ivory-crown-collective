@@ -8,23 +8,38 @@ function normalizeOrigin(value: string): string | null {
   }
 }
 
+function addOrigin(origins: Set<string>, raw: string | undefined) {
+  const value = raw?.trim();
+  if (!value) return;
+
+  try {
+    const url = new URL(value.startsWith("http") ? value : `https://${value}`);
+    origins.add(url.origin);
+  } catch {
+    /* ignore invalid host values */
+  }
+}
+
+function addWwwAndApex(origins: Set<string>, origin: string) {
+  try {
+    const url = new URL(origin);
+    if (url.hostname.startsWith("www.")) {
+      origins.add(`${url.protocol}//${url.hostname.slice(4)}`);
+    } else {
+      origins.add(`${url.protocol}//www.${url.hostname}`);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Origins allowed to call browser-facing POST APIs. */
 export function allowedOrigins(): string[] {
   const origins = new Set<string>();
   const configured = getConfiguredSiteOrigin();
   if (configured) {
     origins.add(configured);
-    // Accept www even when canonical is apex (redirect should make this rare).
-    try {
-      const url = new URL(configured);
-      if (url.hostname.startsWith("www.")) {
-        origins.add(`${url.protocol}//${url.hostname.slice(4)}`);
-      } else {
-        origins.add(`${url.protocol}//www.${url.hostname}`);
-      }
-    } catch {
-      /* ignore */
-    }
+    addWwwAndApex(origins, configured);
   }
 
   if (!isProduction()) {
@@ -32,9 +47,14 @@ export function allowedOrigins(): string[] {
     origins.add("http://127.0.0.1:3000");
   }
 
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl && !isProduction()) {
-    origins.add(`https://${vercelUrl}`);
+  // Preview and unique deploy URLs. Netlify sets these on production and previews.
+  addOrigin(origins, process.env.URL);
+  addOrigin(origins, process.env.DEPLOY_PRIME_URL);
+  addOrigin(origins, process.env.DEPLOY_URL);
+
+  // Keep Vercel preview hosts working until DNS moves off the old project.
+  if (!isProduction()) {
+    addOrigin(origins, process.env.VERCEL_URL);
   }
 
   return [...origins];

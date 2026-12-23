@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
 };
 
-const EFFECTIVE = "November 5, 2026";
+const EFFECTIVE = "December 22, 2026";
 const ENTITY = `${SITE.name} LLC`;
 const EBAY_PRIVACY =
   "https://www.ebay.com/help/policies/member-behaviour-policies/user-privacy-notice-privacy-policy?id=4260";
@@ -166,7 +166,7 @@ export default function PrivacyPage() {
                     <tr>
                       <td className="px-4 py-3 text-pearl">Contact form</td>
                       <td className="px-4 py-3">
-                        Name, email, phone (optional), interest (Web Design, Entertainment, IT
+                        Name, email, phone (optional), interest (Web Design, Software & Apps, IT
                         Solutions, or Other), and message.
                       </td>
                     </tr>
@@ -174,7 +174,7 @@ export default function PrivacyPage() {
                       <td className="px-4 py-3 text-pearl">Stripe Checkout</td>
                       <td className="px-4 py-3">
                         Name, email, billing address (if provided), offering purchased (for example
-                        web-design deposit, entertainment deposit, IT deposit, or strategy consult),
+                        web-design deposit, software deposit, IT package, or strategy consult),
                         amount, and payment status. Stripe collects card or wallet details. We do
                         not store full card numbers.
                       </td>
@@ -187,7 +187,7 @@ export default function PrivacyPage() {
                       </td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-3 text-pearl">Hosting logs (Vercel)</td>
+                      <td className="px-4 py-3 text-pearl">Hosting logs</td>
                       <td className="px-4 py-3">
                         IP address, date/time, requested URL, referrer, and browser/user-agent, as
                         needed to run and secure the site.
@@ -271,7 +271,17 @@ export default function PrivacyPage() {
                   </a>
                 </li>
                 <li>
-                  <strong className="text-pearl">Vercel Inc.</strong> — hosting.{" "}
+                  <strong className="text-pearl">Hosting provider</strong> — hosting and
+                  operational logs. The current host is Vercel; production is moving to
+                  Netlify. See{" "}
+                  <a
+                    className="text-gold-bright underline underline-offset-4"
+                    href="https://www.netlify.com/privacy/"
+                    rel="noopener noreferrer"
+                  >
+                    netlify.com/privacy
+                  </a>{" "}
+                  and{" "}
                   <a
                     className="text-gold-bright underline underline-offset-4"
                     href="https://vercel.com/legal/privacy-policy"
@@ -279,10 +289,11 @@ export default function PrivacyPage() {
                   >
                     vercel.com/legal/privacy-policy
                   </a>
+                  .
                 </li>
                 <li>
-                  <strong className="text-pearl">FormSubmit / email routing</strong> — delivering
-                  contact-form messages to {SITE.email} when that path is used.
+                  <strong className="text-pearl">Resend</strong> — delivering contact-form messages
+                  to {SITE.email}.
                 </li>
               </ul>
               <p className="mt-4">
@@ -311,7 +322,7 @@ export default function PrivacyPage() {
                 first-party details (email, phone, name, and billing address when available) to
                 Google for enhanced conversion measurement. Google may set cookies or similar
                 storage for that measurement. Stripe Checkout, Cloudflare
-                Turnstile, and Vercel may also set strictly necessary cookies or similar storage to
+                Turnstile, and the hosting provider may also set strictly necessary cookies or similar storage to
                 complete a payment, verify you are not a bot, or keep the site secure. You can
                 control cookies in your browser; blocking necessary ones may stop checkout or the
                 contact form from working. You can learn more about Google&apos;s practices at{" "}
