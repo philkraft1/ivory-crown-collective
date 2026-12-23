@@ -50,3 +50,6 @@ next-env.d.ts
 
 .vercel
 store-ops/.secrets/
+
+# Local Netlify folder
+.netlify
