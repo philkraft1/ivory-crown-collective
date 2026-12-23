@@ -3,7 +3,7 @@ import { SITE } from "@/lib/site";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 px-5 py-8 sm:px-8">
+    <footer className="border-t border-white/10 px-5 py-8 pb-24 sm:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-[family-name:var(--font-cinzel)] text-sm text-pearl/80">{SITE.name}</p>
