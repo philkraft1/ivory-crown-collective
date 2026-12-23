@@ -4,3 +4,9 @@
 [build.environment]
   NODE_VERSION = "22"
   NPM_FLAGS = "--no-audit --no-fund"
+  NEXT_PUBLIC_SITE_URL = "https://ivorycrowncollective.com"
+
+[context.production.environment]
+  NEXT_PUBLIC_SITE_URL = "https://ivorycrowncollective.com"
+  CONTACT_TO_EMAIL = "phil@ivorycrowncollective.com"
+  CONTACT_FROM_EMAIL = "Ivory Crown Collective <onboarding@resend.dev>"
