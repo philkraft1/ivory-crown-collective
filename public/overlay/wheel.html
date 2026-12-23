@@ -205,7 +205,10 @@
   document.getElementById("spinBtn").addEventListener("click", spin);
   wheel.addEventListener("click", spin);
   // A host page / streaming bridge can trigger a spin without a tap.
-  window.addEventListener("message", function(e){ if (e.data && e.data.type === "spin") spin(); });
+  window.addEventListener("message", function(e){
+    if (e.origin && e.origin !== location.origin) return;
+    if (e.data && e.data.type === "spin") spin();
+  });
   if (params.get("spin") === "1") setTimeout(spin, 600);
 </script>
 </body>

@@ -11,26 +11,34 @@ covers the production secrets and checks you need after deploy.
 | `STRIPE_SECRET_KEY` | Server-side Checkout (redirect mode — no publishable key needed) |
 | `STRIPE_WEBHOOK_SECRET` | Verifies `/api/stripe/webhook` (`checkout.session.completed`) |
 | `CONTACT_TO_EMAIL` | Inbox for contact form deliveries |
+| `CONTACT_FROM_EMAIL` | From address for contact mail |
 | `RESEND_API_KEY` | Contact delivery (FormSubmit is disabled in production) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits on contact + checkout |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on **contact and checkout** |
 
-Set these in **Vercel → Project → Settings → Environment Variables → Production**, then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
+Set these in **Netlify → Site configuration → Environment variables** for Production (and Deploy Previews if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
 
 Stripe Dashboard webhook URL: `https://ivorycrowncollective.com/api/stripe/webhook` (event: `checkout.session.completed`).
+
+Vercel stores the current production values as Sensitive variables and will not reveal them. Re-enter each secret from the vendor dashboard. Do not paste secrets into chat or git.
 
 ## Layers
 
 1. **Browser headers** — CSP (+ Report-Only twin), CSP reporting to `/api/csp-report`, prod-only HSTS preload, COOP/CORP, locked-down Permissions-Policy (`next.config.ts`)
-2. **Proxy** (`src/proxy.ts`, Next 16) — Origin/Referer allowlist + Upstash sliding-window limits on `POST /api/contact` and `POST /api/checkout`
-3. **Zod validation** — length caps, interest allowlist, offering ID enum, header-injection stripping
-4. **Turnstile** — bot check on contact **and** checkout (skipped in local dev when keys are absent)
-5. **Stripe integrity** — pinned success/cancel URLs, webhook signature verify, success page retrieves the session before claiming payment, Checkout idempotency keys (offering + IP + 2-minute bucket)
+2. **Proxy** (`src/proxy.ts`, Next 16) — Origin/Referer allowlist on `POST /api/contact` and `POST /api/checkout`
+3. **Route handlers** — the same Origin/Referer allowlist **and** Upstash sliding-window limits, plus JSON content-type and body-size checks. Proxy is not an authorization boundary.
+4. **Zod validation** — length caps, interest allowlist, offering ID enum, header-injection stripping
+5. **Turnstile** — bot check on contact **and** checkout (skipped in local dev when keys are absent)
+6. **Stripe integrity** — pinned success/cancel URLs, webhook signature verify, success page retrieves the session before claiming payment, Checkout idempotency keys (offering + IP + 2-minute bucket)
+
+Client IP for rate limits and Turnstile prefers platform headers (`x-nf-client-connection-ip`, then `cf-connecting-ip`, then `x-real-ip`) before falling back to the last `X-Forwarded-For` hop.
+
+`'unsafe-inline'` remains in `script-src` and `style-src` because Next.js injects inline bootstrap code, Tailwind emits inline styles, the GA snippet is inline, and a nonce-based CSP would force every page to render dynamically. Overlay pages keep a separate framing policy so TikTok LIVE Studio / OBS can embed them.
 
 ## Where to create each secret
 
 These values are **not** in the repo and cannot be invented by an agent. Create
-them in each vendor dashboard, then paste into **Vercel → Production** env
+them in each vendor dashboard, then paste into **Netlify Production** env
 (and `.env.local` for local testing).
 
 | Variable | Where to get it |
@@ -42,14 +50,14 @@ them in each vendor dashboard, then paste into **Vercel → Production** env
 | `TURNSTILE_SECRET_KEY` | Same Turnstile widget → **Secret Key** |
 | `STRIPE_WEBHOOK_SECRET` | [dashboard.stripe.com/webhooks](https://dashboard.stripe.com/webhooks) (**live** mode if `STRIPE_SECRET_KEY` is live) — endpoint `https://ivorycrowncollective.com/api/stripe/webhook`, event `checkout.session.completed` → **Signing secret** (`whsec_...`) |
 
-After pasting into Vercel Production, redeploy (`vercel --prod` or push to `main`) so runtime picks them up. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is build-time and **requires a rebuild**.
+After pasting into Netlify Production, redeploy so runtime picks them up. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is build-time and **requires a rebuild**.
 
 ## Setup recipes
 
 ### Upstash
 
 1. Create a free Redis database at [console.upstash.com](https://console.upstash.com)
-2. Copy REST URL + token into `.env.local` / Vercel Production env
+2. Copy REST URL + token into `.env.local` / Netlify Production env
 
 Limits (per IP):
 

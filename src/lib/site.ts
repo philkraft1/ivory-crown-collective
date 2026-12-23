@@ -14,7 +14,6 @@ export const SITE = {
   founder: {
     name: "Philip S. Kraft",
     title: "CEO",
-    headshotSrc: "/brand/headshot.jpg",
     initials: "PSK",
   },
 } as const;

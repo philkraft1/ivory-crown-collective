@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isProduction } from "@/lib/security/env";
 import { contactBodySchema } from "@/lib/security/schemas";
 import { clientIp } from "@/lib/security/rate-limit";
+import { guardBrowserPost, readJsonBody } from "@/lib/security/request-guard";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { SITE } from "@/lib/site";
 
@@ -10,15 +11,13 @@ export function GET() {
 }
 
 export async function POST(request: Request) {
-  let json: unknown;
+  const blocked = await guardBrowserPost(request, "contact");
+  if (blocked) return blocked;
 
-  try {
-    json = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
 
-  const parsed = contactBodySchema.safeParse(json);
+  const parsed = contactBodySchema.safeParse(body.json);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message || "Invalid request.";
     return NextResponse.json({ error: message }, { status: 400 });

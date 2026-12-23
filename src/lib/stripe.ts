@@ -32,6 +32,11 @@ export function getSiteUrl(request?: Request): string {
     throw new Error("Missing NEXT_PUBLIC_SITE_URL in production.");
   }
 
+  const netlify = process.env.URL?.trim();
+  if (netlify) {
+    return netlify.startsWith("http") ? netlify : `https://${netlify}`;
+  }
+
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (vercel) {
     return vercel.startsWith("http") ? vercel : `https://${vercel}`;

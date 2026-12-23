@@ -12,14 +12,14 @@ const cspDirectives = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "img-src 'self' data: https://*.stripe.com https://*.google-analytics.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com https://*.g.doubleclick.net https://*.googlesyndication.com https://*.gstatic.com",
+  "img-src 'self' data: https://*.stripe.com https://*.google-analytics.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com https://*.g.doubleclick.net https://*.googlesyndication.com https://*.gstatic.com https://*.adtrafficquality.google",
   "font-src 'self' data: https://fonts.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://www.gstatic.com https://fonts.googleapis.com",
   // Stripe Checkout + Cloudflare Turnstile + Google Analytics + AdSense
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://securepubads.g.doubleclick.net",
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://securepubads.g.doubleclick.net https://*.adtrafficquality.google",
   isProd
-    ? "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://www.google.com https://securepubads.g.doubleclick.net https://fundingchoicesmessages.google.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://www.google.com https://securepubads.g.doubleclick.net https://fundingchoicesmessages.google.com",
+    ? "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://www.google.com https://securepubads.g.doubleclick.net https://fundingchoicesmessages.google.com https://*.adtrafficquality.google"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://partner.googleadservices.com https://www.google.com https://securepubads.g.doubleclick.net https://fundingchoicesmessages.google.com https://*.adtrafficquality.google",
   isProd
     ? "connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com https://*.g.doubleclick.net https://*.googlesyndication.com https://*.adtrafficquality.google https://csi.gstatic.com https://fundingchoicesmessages.google.com"
     : "connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com https://*.g.doubleclick.net https://*.googlesyndication.com https://*.adtrafficquality.google https://csi.gstatic.com https://fundingchoicesmessages.google.com ws: wss:",
@@ -98,7 +98,7 @@ const nextConfig: NextConfig = {
   // Do not 308 www → apex. Apex DNS currently points at GoDaddy forwarding
   // (3.33.251.168 / 15.197.225.128), which 301s back to www. That loop meant
   // Google's tag detector never saw HTML — only "Redirecting...".
-  // www is the Vercel hostname and must serve the site.
+  // www is the current public hostname and must serve the site.
   async headers() {
     return [
       {

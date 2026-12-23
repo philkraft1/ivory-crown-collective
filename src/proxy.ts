@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAllowedBrowserOrigin } from "@/lib/security/origin";
-import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getConfiguredSiteOrigin, isProduction } from "@/lib/security/env";
+import { isAllowedBrowserOrigin } from "@/lib/security/origin";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -27,22 +26,10 @@ export async function proxy(request: NextRequest) {
     );
   }
 
+  // Fast reject at the edge. Handlers repeat origin checks and own rate limits
+  // so a Proxy bypass cannot skip authorization or consume the limit twice.
   if (!isAllowedBrowserOrigin(request)) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
-
-  const kind = pathname === "/api/contact" ? "contact" : "checkout";
-  const limited = await enforceRateLimit(kind, request);
-
-  if (!limited.ok) {
-    const headers = new Headers();
-    if (limited.retryAfter) {
-      headers.set("Retry-After", String(limited.retryAfter));
-    }
-    return NextResponse.json(
-      { error: limited.error },
-      { status: limited.status, headers },
-    );
   }
 
   return NextResponse.next();
