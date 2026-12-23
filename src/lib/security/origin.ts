@@ -8,6 +8,41 @@ function normalizeOrigin(value: string): string | null {
   }
 }
 
+function originFromEnvUrl(raw: string | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  return normalizeOrigin(value.startsWith("http") ? value : `https://${value}`);
+}
+
+/**
+ * Netlify deploy-preview / branch-deploy origin.
+ * `CONTEXT` is production | deploy-preview | branch-deploy | dev.
+ * Production deploys stay on `NEXT_PUBLIC_SITE_URL` only.
+ */
+export function previewDeployOrigin(): string | null {
+  const context = process.env.CONTEXT?.trim();
+  if (!context || context === "production") return null;
+
+  return (
+    originFromEnvUrl(process.env.DEPLOY_PRIME_URL) ||
+    originFromEnvUrl(process.env.DEPLOY_URL) ||
+    originFromEnvUrl(process.env.URL)
+  );
+}
+
+function addWwwVariant(origins: Set<string>, origin: string) {
+  try {
+    const url = new URL(origin);
+    if (url.hostname.startsWith("www.")) {
+      origins.add(`${url.protocol}//${url.hostname.slice(4)}`);
+    } else {
+      origins.add(`${url.protocol}//www.${url.hostname}`);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Origins allowed to call browser-facing POST APIs. */
 export function allowedOrigins(): string[] {
   const origins = new Set<string>();
@@ -15,16 +50,7 @@ export function allowedOrigins(): string[] {
   if (configured) {
     origins.add(configured);
     // Accept www even when canonical is apex (redirect should make this rare).
-    try {
-      const url = new URL(configured);
-      if (url.hostname.startsWith("www.")) {
-        origins.add(`${url.protocol}//${url.hostname.slice(4)}`);
-      } else {
-        origins.add(`${url.protocol}//www.${url.hostname}`);
-      }
-    } catch {
-      /* ignore */
-    }
+    addWwwVariant(origins, configured);
   }
 
   if (!isProduction()) {
@@ -32,10 +58,8 @@ export function allowedOrigins(): string[] {
     origins.add("http://127.0.0.1:3000");
   }
 
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl && !isProduction()) {
-    origins.add(`https://${vercelUrl}`);
-  }
+  const preview = previewDeployOrigin();
+  if (preview) origins.add(preview);
 
   return [...origins];
 }

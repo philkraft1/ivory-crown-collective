@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectDisallowedBrowserPost } from "@/lib/security/browser-post";
 import { isProduction } from "@/lib/security/env";
 import { contactBodySchema } from "@/lib/security/schemas";
 import { clientIp } from "@/lib/security/rate-limit";
@@ -10,6 +11,9 @@ export function GET() {
 }
 
 export async function POST(request: Request) {
+  const blocked = await rejectDisallowedBrowserPost(request, "contact");
+  if (blocked) return blocked;
+
   let json: unknown;
 
   try {

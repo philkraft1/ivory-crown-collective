@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOffering, randomIntegrationSuffix } from "@/lib/payments";
+import { rejectDisallowedBrowserPost } from "@/lib/security/browser-post";
 import { checkoutIdempotencyKey } from "@/lib/security/idempotency";
 import { clientIp } from "@/lib/security/rate-limit";
 import {
@@ -15,6 +16,9 @@ export function GET() {
 }
 
 export async function POST(request: Request) {
+  const blocked = await rejectDisallowedBrowserPost(request, "checkout");
+  if (blocked) return blocked;
+
   let json: unknown;
 
   try {
