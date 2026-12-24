@@ -1,8 +1,17 @@
 import { redirect } from "next/navigation";
 import { OpsLogin } from "@/components/ops/OpsLogin";
-import { readOpsSession, usingDevOpsPassword } from "@/lib/ops/auth";
+import {
+  opsAuthConfigured,
+  readOpsSession,
+  usingDevOpsPassword,
+} from "@/lib/ops/auth";
 
 export default async function OpsLoginPage() {
   if (await readOpsSession()) redirect("/ops");
-  return <OpsLogin showDevHint={usingDevOpsPassword()} />;
+  return (
+    <OpsLogin
+      configured={opsAuthConfigured()}
+      showDevHint={usingDevOpsPassword()}
+    />
+  );
 }

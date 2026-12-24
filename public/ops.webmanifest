@@ -1,0 +1,22 @@
+{
+  "name": "Ivory Crown Lead Desk",
+  "short_name": "Lead Desk",
+  "description": "Private Scout and Closer workspace for Ivory Crown Collective.",
+  "start_url": "/ops",
+  "scope": "/ops",
+  "display": "standalone",
+  "background_color": "#030303",
+  "theme_color": "#030303",
+  "icons": [
+    {
+      "src": "/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

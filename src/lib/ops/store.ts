@@ -8,10 +8,24 @@ import { newId, nowIso } from "@/lib/ops/ids";
 const STATE_KEY = "icc:ops:state";
 const LOCAL_PATH = path.join(process.cwd(), ".data", "ops-store.json");
 
-let redis: Redis | null = null;
-let redisDisabled = false;
-let memory: OpsState | null = null;
-let writeQueue: Promise<void> = Promise.resolve();
+type OpsRuntime = {
+  redis: Redis | null;
+  writeQueue: Promise<void>;
+};
+
+const globalOps = globalThis as typeof globalThis & {
+  __iccOpsRuntime?: OpsRuntime;
+};
+
+function runtime(): OpsRuntime {
+  if (!globalOps.__iccOpsRuntime) {
+    globalOps.__iccOpsRuntime = {
+      redis: null,
+      writeQueue: Promise.resolve(),
+    };
+  }
+  return globalOps.__iccOpsRuntime;
+}
 
 function emptyState(): OpsState {
   return {
@@ -31,30 +45,10 @@ function emptyState(): OpsState {
 }
 
 function getRedis(): Redis | null {
-  if (redisDisabled || !hasUpstashConfig()) return null;
-  if (!redis) redis = Redis.fromEnv();
-  return redis;
-}
-
-function disableRedisInDev(error: unknown) {
-  if (isProduction()) return;
-  redisDisabled = true;
-  console.error("Ops Redis unavailable, using local store:", error);
-}
-
-async function withDevTimeout<T>(promise: Promise<T>): Promise<T> {
-  if (isProduction()) return promise;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Ops Redis timed out.")), 1500);
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  if (!isProduction() || !hasUpstashConfig()) return null;
+  const current = runtime();
+  if (!current.redis) current.redis = Redis.fromEnv();
+  return current.redis;
 }
 
 async function readLocal(): Promise<OpsState | null> {
@@ -72,10 +66,11 @@ async function writeLocal(state: OpsState): Promise<void> {
 }
 
 async function readLocalOrEmpty(): Promise<OpsState> {
-  if (memory) return memory;
-  memory = (await readLocal()) ?? emptyState();
-  await writeLocal(memory);
-  return memory;
+  const stored = await readLocal();
+  if (stored) return stored;
+  const fresh = emptyState();
+  await writeLocal(fresh);
+  return fresh;
 }
 
 async function readRedisState(client: Redis): Promise<OpsState> {
@@ -88,14 +83,7 @@ async function readRedisState(client: Redis): Promise<OpsState> {
 
 export async function readOpsState(): Promise<OpsState> {
   const client = getRedis();
-  if (client) {
-    try {
-      return await withDevTimeout(readRedisState(client));
-    } catch (error) {
-      if (isProduction()) throw error;
-      disableRedisInDev(error);
-    }
-  }
+  if (client) return readRedisState(client);
 
   if (isProduction()) {
     throw new Error("Ops store is not configured.");
@@ -107,31 +95,26 @@ export async function readOpsState(): Promise<OpsState> {
 async function persist(state: OpsState): Promise<void> {
   const client = getRedis();
   if (client) {
-    try {
-      await withDevTimeout(client.set(STATE_KEY, state));
-      return;
-    } catch (error) {
-      if (isProduction()) throw error;
-      disableRedisInDev(error);
-    }
+    await client.set(STATE_KEY, state);
+    return;
   }
   if (isProduction()) {
     throw new Error("Ops store is not configured.");
   }
-  memory = state;
   await writeLocal(state);
 }
 
 export async function updateOpsState(
   mutator: (state: OpsState) => OpsState | Promise<OpsState>,
 ): Promise<OpsState> {
-  const run = writeQueue.then(async () => {
+  const currentRuntime = runtime();
+  const run = currentRuntime.writeQueue.then(async () => {
     const current = await readOpsState();
     const next = await mutator(structuredClone(current));
     await persist(next);
     return next;
   });
-  writeQueue = run.then(
+  currentRuntime.writeQueue = run.then(
     () => undefined,
     () => undefined,
   );
