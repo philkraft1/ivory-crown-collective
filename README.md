@@ -28,6 +28,6 @@ Open [http://localhost:3000](http://localhost:3000).
 - Tailwind CSS v4
 - Stripe Checkout, Resend, Upstash, Cloudflare Turnstile
 
-Private lead ops live at `/ops` (password in `OPS_PASSWORD`). Scout bookmarks New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for approval.
+Private lead desk: [https://ivorycrowncollective.com/ops](https://ivorycrowncollective.com/ops). Sign in with `OPS_PASSWORD`. Scout bookmarks New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for approval. Add the page to your home screen for app-style access.
 
 See [`docs/security.md`](docs/security.md) for production environment setup.

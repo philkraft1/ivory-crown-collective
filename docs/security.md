@@ -13,7 +13,7 @@ covers the production secrets and checks you need after deploy.
 | `CONTACT_TO_EMAIL` | Inbox for contact form deliveries |
 | `CONTACT_FROM_EMAIL` | From address for contact mail |
 | `RESEND_API_KEY` | Contact delivery (FormSubmit is disabled in production) |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits on contact + checkout |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits on contact + checkout, and the production `/ops` ledger |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on **contact and checkout** |
 | `OPS_PASSWORD` | Password for the private `/ops` lead console. **Required in prod.** |
 | `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
