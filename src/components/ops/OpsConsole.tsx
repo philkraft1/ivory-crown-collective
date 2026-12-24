@@ -110,13 +110,15 @@ export function OpsConsole({
       return;
     }
     if (!response.ok) {
-      setError("Could not load the lead desk. Check Redis on the host.");
+      setError("Could not load the lead desk.");
       return;
     }
     const json = (await response.json()) as OpsPayload;
     setLeads(json.leads);
     setMessages(json.messages);
     setRun(json.run);
+    setSelectedId((current) => current ?? json.leads[0]?.id ?? null);
+    return json;
   }
 
   useEffect(() => {
@@ -151,9 +153,26 @@ export function OpsConsole({
 
   async function runSearch(sweep = false) {
     setNotice(sweep ? "Sweeping the 732 towns…" : `Searching ${category} in ${town}…`);
-    await postJson("/api/ops/search", { category, town, sweep });
-    await refresh();
-    setNotice("");
+    const json = (await postJson("/api/ops/search", { category, town, sweep })) as
+      | { kept?: number; skipped?: number; leads?: Lead[] }
+      | null;
+    const state = await refresh();
+    if (json) {
+      const kept = json.kept ?? 0;
+      setNotice(
+        kept
+          ? `Saved ${kept} new lead${kept === 1 ? "" : "s"}.`
+          : "No new leads this time. They may already be in the ledger.",
+      );
+      if (kept > 0) {
+        const newest = (json.leads ?? state?.leads ?? [])
+          .slice()
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        if (newest) setSelectedId(newest.id);
+      }
+    } else {
+      setNotice("");
+    }
     setPane("leads");
   }
 
@@ -303,7 +322,7 @@ export function OpsConsole({
           </button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {DEFAULT_CATEGORIES.slice(0, 6).map((item) => (
+          {DEFAULT_CATEGORIES.map((item) => (
             <button
               key={item}
               type="button"
@@ -316,6 +335,26 @@ export function OpsConsole({
             </button>
           ))}
         </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {DEFAULT_TOWNS_732.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setTown(item)}
+              className={`rounded-full px-3 py-1 text-xs ${
+                town === item ? "bg-gold text-ink" : "border border-white/15 text-pearl/70"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        {!placesLive && (
+          <p className="mt-3 text-sm text-pearl/55">
+            Sample listings are on. Try auto repair in Freehold, landscaper in
+            Jackson, or tax preparer in Lakewood.
+          </p>
+        )}
         {(run.status === "running" || notice) && (
           <p className="mt-3 text-sm text-gold-bright">
             {notice || `Working: ${run.label}`}
