@@ -53,3 +53,6 @@ store-ops/.secrets/
 
 # Local Netlify folder
 .netlify
+
+# Local ops ledger fallback
+.data/

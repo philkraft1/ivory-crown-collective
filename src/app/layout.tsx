@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Cinzel, Outfit } from "next/font/google";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteNav } from "@/components/SiteNav";
+import { SiteChrome } from "@/components/SiteChrome";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -100,9 +99,7 @@ if (location.hostname.endsWith('ivorycrowncollective.com')) {
         />
       </head>
       <body className="flex min-h-svh flex-col bg-void text-pearl [font-family:var(--font-outfit),sans-serif]">
-        <SiteNav />
-        <div className="flex-1">{children}</div>
-        <SiteFooter />
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );
