@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { leadDedupeKeys, nowIso } from "@/lib/ops/ids";
+import { approveLead, draftForLead } from "@/lib/ops/closer";
+import { guardOpsRequest, readOpsJson } from "@/lib/ops/guard";
+import { readOpsState, updateOpsState } from "@/lib/ops/store";
+import { LEAD_STATUSES } from "@/lib/ops/types";
+
+const patchSchema = z.object({
+  rating: z.number().int().min(1).max(10).optional(),
+  status: z.enum(LEAD_STATUSES).optional(),
+  action: z.enum(["draft", "approve", "dismiss", "dnc"]).optional(),
+});
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const blocked = guardOpsRequest(request, { mutate: true });
+  if (blocked) return blocked;
+
+  const { id } = await context.params;
+  const body = await readOpsJson(request);
+  if (!body.ok) return body.response;
+  const parsed = patchSchema.safeParse(body.json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid update." }, { status: 400 });
+  }
+
+  const state = await readOpsState();
+  const lead = state.leads.find((item) => item.id === id);
+  if (!lead) {
+    return NextResponse.json({ error: "Lead not found." }, { status: 404 });
+  }
+
+  if (parsed.data.action === "draft") {
+    const updated = await draftForLead(id);
+    const next = await readOpsState();
+    return NextResponse.json({ lead: updated, leads: next.leads, messages: next.messages });
+  }
+
+  if (parsed.data.action === "approve") {
+    const result = await approveLead(id);
+    const next = await readOpsState();
+    return NextResponse.json({
+      lead: result.lead,
+      sent: result.sent,
+      note: result.note,
+      leads: next.leads,
+      messages: next.messages,
+    });
+  }
+
+  const status =
+    parsed.data.action === "dismiss"
+      ? "dismissed"
+      : parsed.data.action === "dnc"
+        ? "do not contact"
+        : parsed.data.status;
+
+  await updateOpsState((current) => {
+    current.leads = current.leads.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            rating: parsed.data.rating ?? item.rating,
+            status: status ?? item.status,
+            updatedAt: nowIso(),
+          }
+        : item,
+    );
+    if (parsed.data.action === "dnc") {
+      for (const key of leadDedupeKeys(lead)) {
+        if (!current.dnc.includes(key)) current.dnc.push(key);
+      }
+    }
+    return current;
+  });
+
+  const next = await readOpsState();
+  return NextResponse.json({
+    lead: next.leads.find((item) => item.id === id),
+    leads: next.leads,
+  });
+}

@@ -1,0 +1,18 @@
+import { redirect } from "next/navigation";
+import { OpsConsole } from "@/components/ops/OpsConsole";
+import { readOpsSession } from "@/lib/ops/auth";
+import { placesConfigured } from "@/lib/ops/places";
+import { readOpsState } from "@/lib/ops/store";
+
+export default async function OpsPage() {
+  if (!(await readOpsSession())) redirect("/ops/login");
+  const state = await readOpsState();
+  return (
+    <OpsConsole
+      initialLeads={state.leads}
+      initialMessages={state.messages}
+      initialRun={state.run}
+      placesLive={placesConfigured()}
+    />
+  );
+}

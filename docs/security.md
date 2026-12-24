@@ -15,6 +15,9 @@ covers the production secrets and checks you need after deploy.
 | `RESEND_API_KEY` | Contact delivery (FormSubmit is disabled in production) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits on contact + checkout |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on **contact and checkout** |
+| `OPS_PASSWORD` | Password for the private `/ops` lead console. **Required in prod.** |
+| `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
+| `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. Without it, `/ops` uses the NJ fixture set. |
 
 Set these in **Netlify → Site configuration → Environment variables** for Production (and Deploy Previews if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
 

@@ -11,11 +11,33 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (pathname.startsWith("/ops") || pathname.startsWith("/api/ops")) {
+    const response = NextResponse.next();
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    if (request.method !== "POST") return response;
+    if (pathname === "/api/ops/login" || pathname.startsWith("/api/ops")) {
+      if (isProduction() && !getConfiguredSiteOrigin()) {
+        return NextResponse.json(
+          { error: "Service temporarily unavailable." },
+          { status: 503 },
+        );
+      }
+      if (!isAllowedBrowserOrigin(request) && isProduction()) {
+        return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+      }
+    }
+    return response;
+  }
+
   if (request.method !== "POST") {
     return NextResponse.next();
   }
 
-  if (pathname !== "/api/contact" && pathname !== "/api/checkout") {
+  if (
+    pathname !== "/api/contact" &&
+    pathname !== "/api/checkout" &&
+    !pathname.startsWith("/api/ops")
+  ) {
     return NextResponse.next();
   }
 
@@ -36,5 +58,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: ["/api/:path*", "/ops", "/ops/:path*"],
 };
