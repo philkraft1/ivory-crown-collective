@@ -3,7 +3,8 @@
 Main website for **Ivory Crown Collective LLC** — web design, software & apps, and IT solutions.
 
 - **Live:** https://ivorycrowncollective.com
-- **Secrets** (Stripe, Resend, Upstash, Turnstile) live in the host’s environment variables, never in git. Production is moving to Netlify; see [`docs/security.md`](docs/security.md).
+- **Host:** Netlify. `vercel.json` turns off leftover Vercel Git auto-deploys.
+- **Secrets** (Stripe, Resend, Upstash, Turnstile) live in the host’s environment variables, never in git. Production is on Netlify; see [`docs/security.md`](docs/security.md).
 
 ## Run locally
 

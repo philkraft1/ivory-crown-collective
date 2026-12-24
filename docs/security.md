@@ -23,7 +23,7 @@ Set these in **Netlify → Site configuration → Environment variables** for Pr
 
 Stripe Dashboard webhook URL: `https://ivorycrowncollective.com/api/stripe/webhook` (event: `checkout.session.completed`).
 
-Vercel stores the current production values as Sensitive variables and will not reveal them. Re-enter each secret from the vendor dashboard. Do not paste secrets into chat or git.
+Production secrets live in Netlify environment variables. Re-enter each secret from the vendor dashboard. Do not paste secrets into chat or git.
 
 ## Layers
 
