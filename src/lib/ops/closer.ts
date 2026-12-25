@@ -3,6 +3,9 @@ import { nowIso } from "@/lib/ops/ids";
 import { appendMessage, readOpsState, updateOpsState } from "@/lib/ops/store";
 import type { Lead, OutreachDraft } from "@/lib/ops/types";
 
+/** Approved closer outreach is sent from the business inbox. */
+export const CLOSER_FROM_EMAIL = `${SITE.name} <${SITE.email}>`;
+
 function blocked(lead: Lead): boolean {
   return lead.status === "dismissed" || lead.status === "do not contact";
 }
@@ -136,9 +139,7 @@ export async function approveLead(leadId: string): Promise<{
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from:
-            process.env.CONTACT_FROM_EMAIL ||
-            "Ivory Crown Collective <onboarding@resend.dev>",
+          from: CLOSER_FROM_EMAIL,
           to: [lead.email],
           reply_to: SITE.email,
           subject: lead.draft.emailSubject,
