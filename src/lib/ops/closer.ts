@@ -1,6 +1,7 @@
 import { SITE } from "@/lib/site";
 import { nowIso } from "@/lib/ops/ids";
 import { appendMessage, readOpsState, updateOpsState } from "@/lib/ops/store";
+import { isProduction } from "@/lib/security/env";
 import type { Lead, OutreachDraft } from "@/lib/ops/types";
 
 /** Approved closer outreach is sent from the business inbox. */
@@ -24,7 +25,16 @@ function reservedRecipient(email: string): boolean {
 }
 
 function practiceSend(lead: Lead): boolean {
+  if (isProduction()) return false;
   return lead.source === "fixture" || reservedRecipient(lead.email);
+}
+
+function productionSendBlocked(lead: Lead): string | null {
+  if (!isProduction()) return null;
+  if (lead.source === "fixture" || reservedRecipient(lead.email)) {
+    return "Approved. Sample leads are not emailed in production. Search live listings, confirm a real outreach email, then approve.";
+  }
+  return null;
 }
 
 async function resendFailure(response: Response): Promise<{
@@ -160,8 +170,11 @@ export async function approveLead(leadId: string): Promise<{
   let sent = false;
   let note = "Marked approved. Phone outreach stays a script you dial.";
 
+  const productionBlock = productionSendBlocked(lead);
   if (!lead.email) {
     note = "Approved. No email is on file, so only the call script is ready.";
+  } else if (productionBlock) {
+    note = productionBlock;
   } else {
     const resendKey = process.env.RESEND_API_KEY?.trim();
     if (!resendKey) {

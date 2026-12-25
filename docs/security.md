@@ -17,7 +17,7 @@ covers the production secrets and checks you need after deploy.
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on **contact and checkout** |
 | `OPS_PASSWORD` | Password for the private `/ops` lead desk. **Required in prod.** Local `npm run dev` uses `icc-ops-dev` and stores the ledger in `.data/ops-store.json`. |
 | `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
-| `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. **Required in prod for live leads.** Without it, production `/ops` does not load sample listings. Local `npm run dev` still uses the NJ fixture set. |
+| `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. **Required in prod for live leads.** Without it, production `/ops` does not load sample listings. Local `npm run dev` still uses the NJ fixture set. Production Approve emails the lead; leftover sample leads are hidden and are not practice-sent. |
 
 Set these in **Vercel → Project → Settings → Environment Variables** for Production (and Preview if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
 

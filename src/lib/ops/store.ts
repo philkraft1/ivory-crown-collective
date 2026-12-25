@@ -46,7 +46,7 @@ function emptyState(): OpsState {
 }
 
 function withDefaults(state: OpsState): OpsState {
-  return {
+  const next: OpsState = {
     ...state,
     placesUsage: state.placesUsage ?? {
       day: "",
@@ -54,6 +54,11 @@ function withDefaults(state: OpsState): OpsState {
       month: "",
       monthCount: 0,
     },
+  };
+  if (!isProduction()) return next;
+  return {
+    ...next,
+    leads: next.leads.filter((lead) => lead.source !== "fixture"),
   };
 }
 

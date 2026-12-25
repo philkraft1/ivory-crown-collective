@@ -71,7 +71,10 @@ export function OpsConsole({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const lastMessageIdRef = useRef<string | null>(
+    initialMessages[initialMessages.length - 1]?.id ?? null,
+  );
   const [manualOpen, setManualOpen] = useState(false);
   const [manual, setManual] = useState({
     name: "",
@@ -118,8 +121,22 @@ export function OpsConsole({
       return;
     }
     const json = (await response.json()) as OpsPayload;
-    setLeads(json.leads);
-    setMessages(json.messages);
+    setLeads((current) =>
+      current.length === json.leads.length &&
+      current.every(
+        (lead, index) =>
+          lead.id === json.leads[index]?.id &&
+          lead.updatedAt === json.leads[index]?.updatedAt,
+      )
+        ? current
+        : json.leads,
+    );
+    setMessages((current) =>
+      current.length === json.messages.length &&
+      current.every((message, index) => message.id === json.messages[index]?.id)
+        ? current
+        : json.messages,
+    );
     setRun(json.run);
     if (json.placesQuota) setQuota(json.placesQuota);
     setSelectedId((current) => current ?? json.leads[0]?.id ?? null);
@@ -136,7 +153,12 @@ export function OpsConsole({
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ block: "end" });
+    const latestId = messages[messages.length - 1]?.id ?? null;
+    if (!latestId || latestId === lastMessageIdRef.current) return;
+    lastMessageIdRef.current = latestId;
+    const scroller = chatScrollRef.current;
+    if (!scroller) return;
+    scroller.scrollTop = scroller.scrollHeight;
   }, [messages]);
 
   async function postJson(url: string, body?: unknown) {
@@ -552,7 +574,7 @@ export function OpsConsole({
             <h2 className="font-[family-name:var(--font-cinzel)] text-xl">Room</h2>
             <p className="text-xs text-pearl/50">You, Scout, and Closer share this chat.</p>
           </div>
-          <div className="flex-1 space-y-3 overflow-auto p-4">
+          <div ref={chatScrollRef} className="flex-1 space-y-3 overflow-auto p-4">
             {messages.map((message) => (
               <article
                 key={message.id}
@@ -568,7 +590,6 @@ export function OpsConsole({
                 </p>
               </article>
             ))}
-            <div ref={chatEndRef} />
           </div>
           <div className="flex flex-wrap gap-2 border-t border-white/10 px-3 pt-3">
             {[
