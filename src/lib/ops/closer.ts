@@ -10,6 +10,44 @@ function blocked(lead: Lead): boolean {
   return lead.status === "dismissed" || lead.status === "do not contact";
 }
 
+function reservedRecipient(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@")[1] || "";
+  return (
+    domain === "example.com" ||
+    domain === "example.net" ||
+    domain === "example.org" ||
+    domain.endsWith(".example") ||
+    domain.endsWith(".invalid") ||
+    domain.endsWith(".test") ||
+    domain.endsWith(".localhost")
+  );
+}
+
+function practiceSend(lead: Lead): boolean {
+  return lead.source === "fixture" || reservedRecipient(lead.email);
+}
+
+async function resendFailure(response: Response): Promise<{
+  errorClass: string;
+  message: string;
+}> {
+  try {
+    const payload = (await response.json()) as {
+      name?: unknown;
+      message?: unknown;
+    };
+    const errorClass =
+      typeof payload.name === "string" && payload.name.trim()
+        ? payload.name.trim()
+        : `http_${response.status}`;
+    const message =
+      typeof payload.message === "string" ? payload.message.trim().slice(0, 180) : "";
+    return { errorClass, message };
+  } catch {
+    return { errorClass: `http_${response.status}`, message: "" };
+  }
+}
+
 export function buildDraft(lead: Lead): OutreachDraft {
   const reason = lead.reasons[0] || lead.pitchAngle;
   const callScript = [
@@ -122,16 +160,15 @@ export async function approveLead(leadId: string): Promise<{
   let sent = false;
   let note = "Marked approved. Phone outreach stays a script you dial.";
 
-  if (lead.source === "fixture") {
-    note =
-      "Approved. Fixture leads are not emailed. Use the call script yourself if you want to practice the pitch.";
-  } else if (!lead.email) {
+  if (!lead.email) {
     note = "Approved. No email is on file, so only the call script is ready.";
   } else {
     const resendKey = process.env.RESEND_API_KEY?.trim();
     if (!resendKey) {
       note = "Approved, but Resend is not configured, so the email was not sent.";
     } else {
+      const practice = practiceSend(lead);
+      const to = practice ? SITE.email : lead.email;
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -140,17 +177,35 @@ export async function approveLead(leadId: string): Promise<{
         },
         body: JSON.stringify({
           from: CLOSER_FROM_EMAIL,
-          to: [lead.email],
+          to: [to],
           reply_to: SITE.email,
-          subject: lead.draft.emailSubject,
-          text: lead.draft.emailBody,
+          subject: practice
+            ? `[Practice] ${lead.draft.emailSubject}`
+            : lead.draft.emailSubject,
+          text: practice
+            ? [
+                `Practice copy for ${lead.name}.`,
+                `Draft recipient: ${lead.email}`,
+                "",
+                lead.draft.emailBody,
+              ].join("\n")
+            : lead.draft.emailBody,
         }),
       });
       if (!response.ok) {
-        note = "Approved, but the email could not be delivered.";
+        const failure = await resendFailure(response);
+        console.error("Closer Resend send failed", {
+          status: response.status,
+          errorClass: failure.errorClass,
+        });
+        note = failure.message
+          ? `Approved, but Resend rejected the send (${failure.errorClass}: ${failure.message}).`
+          : `Approved, but Resend rejected the send (${failure.errorClass}).`;
       } else {
         sent = true;
-        note = `Approved and emailed ${lead.email}.`;
+        note = practice
+          ? `Approved and emailed a practice copy from ${SITE.email} to ${SITE.email} for ${lead.name}.`
+          : `Approved and emailed ${lead.email} from ${SITE.email}.`;
       }
     }
   }

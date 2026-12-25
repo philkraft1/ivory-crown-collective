@@ -198,6 +198,13 @@ export function OpsConsole({
       setError("Could not update that lead.");
       return;
     }
+    if (body.action === "approve") {
+      const json = (await response.json().catch(() => null)) as {
+        note?: string;
+      } | null;
+      if (json?.note) setNotice(json.note);
+      setPane("room");
+    }
     if (body.action === "dismiss" || body.action === "dnc") {
       setSelectedId(null);
       setPane("leads");
