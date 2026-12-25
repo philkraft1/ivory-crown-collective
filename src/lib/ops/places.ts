@@ -33,7 +33,6 @@ type PlacesSearchResponse = {
     types?: string[];
     primaryType?: string;
   }>;
-  nextPageToken?: string;
 };
 
 export function placesConfigured(): boolean {
@@ -81,51 +80,46 @@ export async function discoverBusinesses(
   const key = process.env.GOOGLE_PLACES_API_KEY!.trim();
   const query = `${category} in ${town}, NJ`;
   const businesses: DiscoveredBusiness[] = [];
-  let pageToken: string | undefined;
 
-  for (let page = 0; page < 3; page += 1) {
-    const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
-        "X-Goog-FieldMask":
-          "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,places.businessStatus,places.types,places.primaryType,nextPageToken",
-      },
-      body: JSON.stringify({
-        textQuery: query,
-        pageSize: 20,
-        pageToken,
-        regionCode: "US",
-      }),
+  // One Text Search page is enough: Scout only evaluates the first 12 listings,
+  // and Google bills each page as a separate request.
+  const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": key,
+      "X-Goog-FieldMask":
+        "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,places.businessStatus,places.types,places.primaryType",
+    },
+    body: JSON.stringify({
+      textQuery: query,
+      pageSize: 20,
+      regionCode: "US",
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Places search failed (${response.status}): ${detail.slice(0, 180)}`);
+  }
+
+  const json = (await response.json()) as PlacesSearchResponse;
+  for (const place of json.places ?? []) {
+    const address = place.formattedAddress || "";
+    businesses.push({
+      placeId: place.id || `${place.displayName?.text}-${address}`,
+      name: place.displayName?.text || "Unknown business",
+      type: place.primaryType || place.types?.[0] || category,
+      town: townFromAddress(address, town),
+      address,
+      phone: place.nationalPhoneNumber || "",
+      email: "",
+      websiteUri: place.websiteUri || "",
+      googleRating: place.rating,
+      reviewCount: place.userRatingCount,
+      businessStatus: place.businessStatus || "OPERATIONAL",
+      source: "places",
     });
-
-    if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`Places search failed (${response.status}): ${detail.slice(0, 180)}`);
-    }
-
-    const json = (await response.json()) as PlacesSearchResponse;
-    for (const place of json.places ?? []) {
-      const address = place.formattedAddress || "";
-      businesses.push({
-        placeId: place.id || `${place.displayName?.text}-${address}`,
-        name: place.displayName?.text || "Unknown business",
-        type: place.primaryType || place.types?.[0] || category,
-        town: townFromAddress(address, town),
-        address,
-        phone: place.nationalPhoneNumber || "",
-        email: "",
-        websiteUri: place.websiteUri || "",
-        googleRating: place.rating,
-        reviewCount: place.userRatingCount,
-        businessStatus: place.businessStatus || "OPERATIONAL",
-        source: "places",
-      });
-    }
-
-    pageToken = json.nextPageToken;
-    if (!pageToken) break;
   }
 
   return { businesses, mode: "places" };
