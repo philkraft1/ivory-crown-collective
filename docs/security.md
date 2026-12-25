@@ -17,7 +17,7 @@ covers the production secrets and checks you need after deploy.
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on **contact and checkout** |
 | `OPS_PASSWORD` | Password for the private `/ops` lead desk. **Required in prod.** Local `npm run dev` uses `icc-ops-dev` and stores the ledger in `.data/ops-store.json`. |
 | `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
-| `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. Without it, `/ops` uses the NJ fixture set. |
+| `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. **Required in prod for live leads.** Without it, production `/ops` does not load sample listings. Local `npm run dev` still uses the NJ fixture set. |
 
 Set these in **Vercel → Project → Settings → Environment Variables** for Production (and Preview if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
 
@@ -73,6 +73,12 @@ Limits (per IP):
 1. Add a widget at [dash.cloudflare.com → Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile)
 2. Set hostnames for `ivorycrowncollective.com` (and localhost for testing)
 3. Put site key + secret in env — used by both contact and pay sections
+
+### Google Places
+
+1. Create a Google Cloud API key with Places API (New) enabled
+2. Set `GOOGLE_PLACES_API_KEY` in Vercel Production
+3. Redeploy so Scout can load live New Jersey listings. Production `/ops` does not fall back to sample businesses.
 
 ### Resend
 

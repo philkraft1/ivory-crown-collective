@@ -8,6 +8,7 @@ import { LEAD_STATUSES } from "@/lib/ops/types";
 
 const patchSchema = z.object({
   rating: z.number().int().min(1).max(10).optional(),
+  email: z.string().trim().max(120).optional(),
   status: z.enum(LEAD_STATUSES).optional(),
   action: z.enum(["draft", "approve", "dismiss", "dnc"]).optional(),
 });
@@ -25,6 +26,13 @@ export async function PATCH(
   const parsed = patchSchema.safeParse(body.json);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid update." }, { status: 400 });
+  }
+  if (
+    parsed.data.email !== undefined &&
+    parsed.data.email !== "" &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.data.email)
+  ) {
+    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
 
   const state = await readOpsState();
@@ -64,6 +72,10 @@ export async function PATCH(
         ? {
             ...item,
             rating: parsed.data.rating ?? item.rating,
+            email:
+              parsed.data.email === undefined
+                ? item.email
+                : parsed.data.email.trim(),
             status: status ?? item.status,
             updatedAt: nowIso(),
           }

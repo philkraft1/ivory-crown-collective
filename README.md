@@ -28,6 +28,6 @@ Open [http://localhost:3000](http://localhost:3000).
 - Tailwind CSS v4
 - Stripe Checkout, Resend, Upstash, Cloudflare Turnstile
 
-Private lead desk: [https://ivorycrowncollective.com/ops](https://ivorycrowncollective.com/ops). Sign in with `OPS_PASSWORD`. Scout bookmarks New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for approval. Approved emails are sent with Resend from `Ivory Crown Collective <phil@ivorycrowncollective.com>`. Sample fixture leads deliver a practice copy to that same inbox, because their addresses use reserved `.example` domains. Add the page to your home screen for app-style access. Local `npm run dev` keeps the ledger in `.data/ops-store.json`. Production needs `OPS_PASSWORD` and Upstash in Vercel.
+Private lead desk: [https://ivorycrowncollective.com/ops](https://ivorycrowncollective.com/ops). Sign in with `OPS_PASSWORD`. Scout bookmarks New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for approval. Approved emails are sent with Resend from `Ivory Crown Collective <phil@ivorycrowncollective.com>` to the lead. Production Scout uses live Google Places listings and public emails found on those sites. Sample fixture leads stay in local development and deliver a practice copy to phil@. Add the page to your home screen for app-style access. Local `npm run dev` keeps the ledger in `.data/ops-store.json`. Production needs `OPS_PASSWORD`, Upstash, and `GOOGLE_PLACES_API_KEY` in Vercel.
 
 See [`docs/security.md`](docs/security.md) for production environment setup.
