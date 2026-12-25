@@ -96,12 +96,30 @@ export type RunState = {
   startedAt?: string;
 };
 
+export type PlacesUsage = {
+  day: string;
+  dayCount: number;
+  month: string;
+  monthCount: number;
+};
+
+export type PlacesQuota = {
+  dailyCap: number;
+  monthlyCap: number;
+  usedToday: number;
+  usedThisMonth: number;
+  remainingToday: number;
+  remainingThisMonth: number;
+  remaining: number;
+};
+
 export type OpsState = {
   leads: Lead[];
   messages: ChatMessage[];
   dnc: string[];
   run: RunState;
   sweepIndex: number;
+  placesUsage?: PlacesUsage;
 };
 
 export const KEEP_THRESHOLD = 6;

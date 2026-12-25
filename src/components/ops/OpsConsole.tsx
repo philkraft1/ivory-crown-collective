@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ChatMessage, Lead, LeadStatus, RunState } from "@/lib/ops/types";
+import type { ChatMessage, Lead, LeadStatus, PlacesQuota, RunState } from "@/lib/ops/types";
 import { DEFAULT_CATEGORIES, DEFAULT_TOWNS_732 } from "@/lib/ops/territory";
 
 type OpsPayload = {
@@ -10,6 +10,7 @@ type OpsPayload = {
   messages: ChatMessage[];
   run: RunState;
   placesLive?: boolean;
+  placesQuota?: PlacesQuota;
 };
 
 type Pane = "leads" | "lead" | "room";
@@ -45,16 +46,19 @@ export function OpsConsole({
   initialMessages,
   initialRun,
   placesLive,
+  initialQuota,
 }: {
   initialLeads: Lead[];
   initialMessages: ChatMessage[];
   initialRun: RunState;
   placesLive: boolean;
+  initialQuota: PlacesQuota;
 }) {
   const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [run, setRun] = useState<RunState>(initialRun);
+  const [quota, setQuota] = useState<PlacesQuota>(initialQuota);
   const [filter, setFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -117,6 +121,7 @@ export function OpsConsole({
     setLeads(json.leads);
     setMessages(json.messages);
     setRun(json.run);
+    if (json.placesQuota) setQuota(json.placesQuota);
     setSelectedId((current) => current ?? json.leads[0]?.id ?? null);
     return json;
   }
@@ -154,15 +159,25 @@ export function OpsConsole({
   async function runSearch(sweep = false) {
     setNotice(sweep ? "Sweeping the 732 towns…" : `Searching ${category} in ${town}…`);
     const json = (await postJson("/api/ops/search", { category, town, sweep })) as
-      | { kept?: number; skipped?: number; leads?: Lead[] }
+      | {
+          kept?: number;
+          skipped?: number;
+          leads?: Lead[];
+          mode?: string;
+          skippedReasons?: string[];
+          placesQuota?: PlacesQuota;
+        }
       | null;
     const state = await refresh();
     if (json) {
+      if (json.placesQuota) setQuota(json.placesQuota);
       const kept = json.kept ?? 0;
       setNotice(
-        kept
-          ? `Saved ${kept} new lead${kept === 1 ? "" : "s"}.`
-          : "No new leads this time. They may already be in the ledger.",
+        json.mode === "quota"
+          ? json.skippedReasons?.[0] || "Today's free Google Places searches are used up."
+          : kept
+            ? `Saved ${kept} new lead${kept === 1 ? "" : "s"}.`
+            : "No new leads this time. They may already be in the ledger.",
       );
       if (kept > 0) {
         const newest = (json.leads ?? state?.leads ?? [])
@@ -275,7 +290,7 @@ export function OpsConsole({
           value={placesLive ? "Live" : "Sample"}
           hint={
             placesLive
-              ? "Google Places is connected."
+              ? `${quota.remaining} free Places searches left today. Daily cap ${quota.dailyCap}, monthly cap ${quota.monthlyCap}.`
               : process.env.NODE_ENV === "production"
                 ? "Add GOOGLE_PLACES_API_KEY for live listings."
                 : "Add a Places key for live New Jersey listings."
@@ -315,7 +330,7 @@ export function OpsConsole({
           </label>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || (placesLive && quota.remaining <= 0)}
             onClick={() => void runSearch(false)}
             className="rounded-lg bg-gold px-4 py-2 text-sm font-medium text-ink disabled:opacity-60"
           >
@@ -323,7 +338,7 @@ export function OpsConsole({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || (placesLive && quota.remaining <= 0)}
             onClick={() => void runSearch(true)}
             className="rounded-lg border border-gold/40 px-4 py-2 text-sm text-gold-bright disabled:opacity-60"
           >
@@ -363,6 +378,15 @@ export function OpsConsole({
             {process.env.NODE_ENV === "production"
               ? "Live listing search is off until GOOGLE_PLACES_API_KEY is set in Vercel Production. You can still add a lead with a real email and approve outreach from phil@."
               : "Sample listings are on. Try auto repair in Freehold, landscaper in Jackson, or tax preparer in Lakewood."}
+          </p>
+        )}
+        {placesLive && (
+          <p className="mt-3 text-sm text-pearl/55">
+            {quota.remaining > 0
+              ? `${quota.remainingToday} of ${quota.dailyCap} free searches left today. ${quota.remainingThisMonth} of ${quota.monthlyCap} left this month.`
+              : quota.remainingThisMonth <= 0
+                ? "This month's free Google Places searches are used up. Scout will search again next month."
+                : "Today's free Google Places searches are used up. Scout will search again tomorrow."}
           </p>
         )}
         {(run.status === "running" || notice) && (
@@ -556,7 +580,12 @@ export function OpsConsole({
               <button
                 key={prompt}
                 type="button"
-                disabled={busy}
+                disabled={
+                  busy ||
+                  (placesLive &&
+                    quota.remaining <= 0 &&
+                    (prompt.startsWith("search ") || prompt === "sweep 732"))
+                }
                 onClick={() => void sendChat(prompt)}
                 className="rounded-full border border-white/15 px-3 py-1 text-xs text-pearl/70"
               >

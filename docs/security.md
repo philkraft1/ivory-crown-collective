@@ -79,7 +79,7 @@ Limits (per IP):
 1. Create a Google Cloud API key with Places API (New) enabled
 2. Set `GOOGLE_PLACES_API_KEY` in Vercel Production
 3. Redeploy so Scout can load live New Jersey listings. Production `/ops` does not fall back to sample businesses.
-4. Each Scout search uses one Places Text Search request. Stay under Google's monthly free cap, and set a daily quota if you want a hard stop.
+4. Each Scout search uses one Places Text Search request. The desk caps live searches at 32 per day and 1,000 per month, matching Google's free Text Search Enterprise allowance.
 
 ### Resend
 

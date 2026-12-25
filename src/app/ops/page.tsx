@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { OpsConsole } from "@/components/ops/OpsConsole";
 import { readOpsSession } from "@/lib/ops/auth";
 import { placesConfigured } from "@/lib/ops/places";
+import { quotaFromUsage } from "@/lib/ops/places-quota";
 import { readOpsState } from "@/lib/ops/store";
 
 export default async function OpsPage() {
@@ -13,6 +14,7 @@ export default async function OpsPage() {
       initialMessages={state.messages}
       initialRun={state.run}
       placesLive={placesConfigured()}
+      initialQuota={quotaFromUsage(state.placesUsage)}
     />
   );
 }

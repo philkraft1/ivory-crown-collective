@@ -1,4 +1,5 @@
 import { searchFixtures, type FixtureBusiness } from "@/lib/ops/fixtures";
+import { reservePlacesSearch } from "@/lib/ops/places-quota";
 import { isProduction } from "@/lib/security/env";
 import type { WebsiteState } from "@/lib/ops/types";
 
@@ -80,6 +81,8 @@ export async function discoverBusinesses(
   const key = process.env.GOOGLE_PLACES_API_KEY!.trim();
   const query = `${category} in ${town}, NJ`;
   const businesses: DiscoveredBusiness[] = [];
+
+  await reservePlacesSearch();
 
   // One Text Search page is enough: Scout only evaluates the first 12 listings,
   // and Google bills each page as a separate request.
