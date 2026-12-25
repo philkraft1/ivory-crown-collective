@@ -53,7 +53,7 @@ async function evaluateBusiness(business: DiscoveredBusiness): Promise<Lead> {
     town: business.town,
     address: business.address,
     phone: business.phone,
-    email: business.email,
+    email: business.email || audit?.email || "",
     websiteUrl,
     websiteState,
     reasons: scored.reasons,
@@ -74,7 +74,11 @@ export async function runScoutSearch(input: {
   category: string;
   town: string;
   sweep?: boolean;
-}): Promise<{ kept: Lead[]; skipped: string[]; mode: "places" | "fixture" }> {
+}): Promise<{
+  kept: Lead[];
+  skipped: string[];
+  mode: "places" | "fixture" | "unconfigured";
+}> {
   let category = input.category.trim() || "local business";
   let town = input.town.trim() || "Howell";
 
@@ -114,6 +118,13 @@ export async function runScoutSearch(input: {
         author: "scout",
         text: "Live Places search is off until GOOGLE_PLACES_API_KEY is set. Using the New Jersey fixture set for this run.",
       });
+    }
+    if (mode === "unconfigured") {
+      await appendMessage({
+        author: "scout",
+        text: "Live Places search is off until GOOGLE_PLACES_API_KEY is set. Production does not use sample listings.",
+      });
+      return { kept, skipped, mode };
     }
 
     const snapshot = await readOpsState();

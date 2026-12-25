@@ -29,6 +29,39 @@ function hostOf(url: string): string {
   }
 }
 
+const EMAIL_BLOCKLIST =
+  /noreply|no-reply|donotreply|do-not-reply|privacy|abuse|webmaster|sentry|wixpress|schema\.org|example\.|godaddy|squarespace|cloudflare|wordpress|github\.com|w3\.org/i;
+
+export function extractPublicEmail(html: string, websiteUrl: string): string {
+  const found = new Set<string>();
+  const mailto = html.matchAll(/mailto:([^"'?\s>]+)/gi);
+  for (const match of mailto) {
+    const value = decodeURIComponent(match[1] || "")
+      .trim()
+      .replace(/^\/+/, "")
+      .toLowerCase();
+    if (value.includes("@")) found.add(value);
+  }
+  const plain = html.matchAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi);
+  for (const match of plain) {
+    found.add(match[0].trim().toLowerCase());
+  }
+
+  const siteHost = hostOf(websiteUrl);
+  const ranked = [...found].filter((email) => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
+    if (EMAIL_BLOCKLIST.test(email)) return false;
+    if (/\.(png|jpe?g|gif|webp|svg|css|js)$/i.test(email)) return false;
+    return true;
+  });
+
+  const sameDomain = ranked.find((email) => {
+    const domain = email.split("@")[1] || "";
+    return siteHost && (domain === siteHost || siteHost.endsWith(`.${domain}`) || domain.endsWith(`.${siteHost}`));
+  });
+  return sameDomain || ranked[0] || "";
+}
+
 export function classifyWebsiteUrl(url: string): WebsiteState {
   if (!url.trim()) return "none listed";
   const host = hostOf(url);
@@ -139,6 +172,7 @@ export async function auditWebsite(url: string): Promise<WebsiteAudit> {
       parkedOrSocial,
       stale,
       notes,
+      email: extractPublicEmail(html, finalUrl || url),
     };
     return { ...draft, quality: scoreQuality(draft) };
   } catch (error) {

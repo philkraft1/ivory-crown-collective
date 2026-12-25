@@ -42,6 +42,7 @@ export type WebsiteAudit = {
   stale: boolean;
   notes: string[];
   quality: number;
+  email?: string;
 };
 
 export type OutreachDraft = {

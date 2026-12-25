@@ -1,4 +1,5 @@
 import { searchFixtures, type FixtureBusiness } from "@/lib/ops/fixtures";
+import { isProduction } from "@/lib/security/env";
 import type { WebsiteState } from "@/lib/ops/types";
 
 export type DiscoveredBusiness = {
@@ -47,8 +48,14 @@ function townFromAddress(address: string, fallback: string): string {
 export async function discoverBusinesses(
   category: string,
   town: string,
-): Promise<{ businesses: DiscoveredBusiness[]; mode: "places" | "fixture" }> {
+): Promise<{
+  businesses: DiscoveredBusiness[];
+  mode: "places" | "fixture" | "unconfigured";
+}> {
   if (!placesConfigured()) {
+    if (isProduction()) {
+      return { mode: "unconfigured", businesses: [] };
+    }
     return {
       mode: "fixture",
       businesses: searchFixtures(category, town).map((business) => ({

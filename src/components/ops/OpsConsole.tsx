@@ -276,7 +276,9 @@ export function OpsConsole({
           hint={
             placesLive
               ? "Google Places is connected."
-              : "Add a Places key for live New Jersey listings."
+              : process.env.NODE_ENV === "production"
+                ? "Add GOOGLE_PLACES_API_KEY for live listings."
+                : "Add a Places key for live New Jersey listings."
           }
         />
       </section>
@@ -358,8 +360,9 @@ export function OpsConsole({
         </div>
         {!placesLive && (
           <p className="mt-3 text-sm text-pearl/55">
-            Sample listings are on. Try auto repair in Freehold, landscaper in
-            Jackson, or tax preparer in Lakewood.
+            {process.env.NODE_ENV === "production"
+              ? "Live listing search is off until GOOGLE_PLACES_API_KEY is set in Vercel Production. You can still add a lead with a real email and approve outreach from phil@."
+              : "Sample listings are on. Try auto repair in Freehold, landscaper in Jackson, or tax preparer in Lakewood."}
           </p>
         )}
         {(run.status === "running" || notice) && (
@@ -682,6 +685,22 @@ function LeadDetail({
           <p className="text-sm text-pearl/50">No phone, email, or website on file.</p>
         )}
       </div>
+
+      <label className="mt-4 block text-sm text-pearl/70">
+        Outreach email
+        <input
+          key={`${lead.id}:${lead.email}`}
+          type="email"
+          defaultValue={lead.email}
+          disabled={busy}
+          placeholder="name@business.com"
+          onBlur={(event) => {
+            const next = event.target.value.trim();
+            if (next !== lead.email) onPatch({ email: next });
+          }}
+          className="mt-1 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-pearl"
+        />
+      </label>
 
       {lead.draft && (
         <div className="mt-4 space-y-2 rounded-lg bg-white/[0.03] p-3 text-sm text-pearl/75">
