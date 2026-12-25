@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { draftNewBookmarks } from "@/lib/ops/closer";
 import { guardOpsRequest, readOpsJson } from "@/lib/ops/guard";
+import { quotaFromUsage } from "@/lib/ops/places-quota";
 import { runScoutSearch } from "@/lib/ops/scout";
 import { readOpsState } from "@/lib/ops/store";
 
@@ -33,9 +34,11 @@ export async function POST(request: Request) {
       kept: result.kept.length,
       skipped: result.skipped.length,
       mode: result.mode,
+      skippedReasons: result.skipped,
       leads: state.leads,
       messages: state.messages,
       run: state.run,
+      placesQuota: quotaFromUsage(state.placesUsage),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Search failed.";

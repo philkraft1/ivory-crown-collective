@@ -41,6 +41,19 @@ function emptyState(): OpsState {
     dnc: [],
     run: { status: "idle", cancel: false, label: "" },
     sweepIndex: 0,
+    placesUsage: { day: "", dayCount: 0, month: "", monthCount: 0 },
+  };
+}
+
+function withDefaults(state: OpsState): OpsState {
+  return {
+    ...state,
+    placesUsage: state.placesUsage ?? {
+      day: "",
+      dayCount: 0,
+      month: "",
+      monthCount: 0,
+    },
   };
 }
 
@@ -54,7 +67,7 @@ function getRedis(): Redis | null {
 async function readLocal(): Promise<OpsState | null> {
   try {
     const raw = await readFile(LOCAL_PATH, "utf8");
-    return JSON.parse(raw) as OpsState;
+    return withDefaults(JSON.parse(raw) as OpsState);
   } catch {
     return null;
   }
@@ -75,7 +88,7 @@ async function readLocalOrEmpty(): Promise<OpsState> {
 
 async function readRedisState(client: Redis): Promise<OpsState> {
   const stored = await client.get<OpsState>(STATE_KEY);
-  if (stored && Array.isArray(stored.leads)) return stored;
+  if (stored && Array.isArray(stored.leads)) return withDefaults(stored);
   const fresh = emptyState();
   await client.set(STATE_KEY, fresh);
   return fresh;

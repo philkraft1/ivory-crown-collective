@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { placesConfigured } from "@/lib/ops/places";
+import { quotaFromUsage } from "@/lib/ops/places-quota";
 import { modelConfigured } from "@/lib/ops/model";
 import { usingDevOpsPassword } from "@/lib/ops/auth";
 import { guardOpsRequest } from "@/lib/ops/guard";
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
       messages: state.messages,
       run: state.run,
       placesLive: placesConfigured(),
+      placesQuota: quotaFromUsage(state.placesUsage),
       modelLive: modelConfigured(),
       devPassword: usingDevOpsPassword(),
     });

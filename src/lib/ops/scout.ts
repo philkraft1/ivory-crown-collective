@@ -1,6 +1,11 @@
 import { auditWebsite, classifyWebsiteUrl, verifyIndependentSite } from "@/lib/ops/audit";
 import { leadDedupeKeys, newId, nowIso } from "@/lib/ops/ids";
-import { discoverBusinesses, type DiscoveredBusiness } from "@/lib/ops/places";
+import { discoverBusinesses, placesConfigured, type DiscoveredBusiness } from "@/lib/ops/places";
+import {
+  PlacesQuotaError,
+  quotaMessage,
+  readPlacesQuota,
+} from "@/lib/ops/places-quota";
 import { scoreLead } from "@/lib/ops/score";
 import { appendMessage, readOpsState, updateOpsState } from "@/lib/ops/store";
 import { nextSweepTarget } from "@/lib/ops/territory";
@@ -77,10 +82,19 @@ export async function runScoutSearch(input: {
 }): Promise<{
   kept: Lead[];
   skipped: string[];
-  mode: "places" | "fixture" | "unconfigured";
+  mode: "places" | "fixture" | "unconfigured" | "quota";
 }> {
   let category = input.category.trim() || "local business";
   let town = input.town.trim() || "Howell";
+
+  if (placesConfigured()) {
+    const quota = await readPlacesQuota();
+    if (quota.remaining <= 0) {
+      const skipped = [quotaMessage(quota)];
+      await appendMessage({ author: "scout", text: skipped[0] });
+      return { kept: [], skipped, mode: "quota" };
+    }
+  }
 
   if (input.sweep) {
     const state = await readOpsState();
@@ -187,6 +201,14 @@ export async function runScoutSearch(input: {
 
     return { kept, skipped, mode };
   } catch (error) {
+    if (error instanceof PlacesQuotaError) {
+      skipped.push(error.message);
+      await appendMessage({
+        author: "scout",
+        text: error.message,
+      });
+      return { kept, skipped, mode: "quota" };
+    }
     const message = error instanceof Error ? error.message : "Search failed.";
     await appendMessage({
       author: "scout",
