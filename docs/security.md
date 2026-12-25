@@ -13,7 +13,7 @@ covers the production secrets and checks you need after deploy.
 | `CONTACT_TO_EMAIL` | Inbox for contact form deliveries |
 | `CONTACT_FROM_EMAIL` | From address for contact mail |
 | `RESEND_API_KEY` | Contact delivery (FormSubmit is disabled in production) |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits on contact + checkout, and the production `/ops` ledger |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Rate limits on contact, checkout, and failed `/ops` logins, plus the production `/ops` ledger |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile on **contact and checkout** |
 | `OPS_PASSWORD` | Password for the private `/ops` lead desk. **Required in prod.** Local `npm run dev` uses `icc-ops-dev` and stores the ledger in `.data/ops-store.json`. |
 | `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
@@ -29,7 +29,7 @@ Production secrets live in Vercel environment variables. Re-enter each secret fr
 
 1. **Browser headers** — CSP (+ Report-Only twin), CSP reporting to `/api/csp-report`, prod-only HSTS preload, COOP/CORP, locked-down Permissions-Policy (`next.config.ts`)
 2. **Proxy** (`src/proxy.ts`, Next 16) — Origin/Referer allowlist on `POST /api/contact` and `POST /api/checkout`
-3. **Route handlers** — the same Origin/Referer allowlist **and** Upstash sliding-window limits, plus JSON content-type and body-size checks. Proxy is not an authorization boundary.
+3. **Route handlers** — the same Origin/Referer allowlist **and** Upstash sliding-window limits, plus JSON content-type and body-size checks. Proxy is not an authorization boundary. Failed `POST /api/ops/login` attempts are limited per client IP.
 4. **Zod validation** — length caps, interest allowlist, offering ID enum, header-injection stripping
 5. **Turnstile** — bot check on contact **and** checkout (skipped in local dev when keys are absent)
 6. **Stripe integrity** — pinned success/cancel URLs, webhook signature verify, success page retrieves the session before claiming payment, Checkout idempotency keys (offering + IP + 2-minute bucket)
@@ -66,6 +66,7 @@ Limits (per IP):
 
 - Contact: **3** requests / 10 minutes
 - Checkout: **5** requests / 10 minutes
+- Ops login: **5** failed password attempts / 15 minutes
 
 ### Cloudflare Turnstile
 
@@ -99,6 +100,7 @@ header mirrors the enforcing policy for visibility.
 
 - Cross-origin `POST /api/contact` → 403
 - Burst contact requests → 429 with `Retry-After`
+- Five failed `POST /api/ops/login` attempts from one IP, then another attempt → 429 with `Retry-After`
 - Checkout / contact without Turnstile in prod → 403
 - Fake `/pay/success?session_id=cs_test_fake` → does **not** show “Payment received”
 - Webhook with bad signature → 400

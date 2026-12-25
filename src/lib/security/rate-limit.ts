@@ -2,7 +2,16 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { hasUpstashConfig, isProduction } from "@/lib/security/env";
 
-type LimitKind = "contact" | "checkout";
+type LimitKind = "contact" | "checkout" | "ops-login";
+
+const LIMITS: Record<
+  LimitKind,
+  { tokens: number; window: `${number} m`; prefix: string }
+> = {
+  contact: { tokens: 3, window: "10 m", prefix: "icc:rl:contact" },
+  checkout: { tokens: 5, window: "10 m", prefix: "icc:rl:checkout" },
+  "ops-login": { tokens: 5, window: "15 m", prefix: "icc:rl:ops-login" },
+};
 
 let redis: Redis | null = null;
 const limiters = new Map<LimitKind, Ratelimit>();
@@ -22,20 +31,13 @@ function getLimiter(kind: LimitKind): Ratelimit | null {
   const existing = limiters.get(kind);
   if (existing) return existing;
 
-  const limiter =
-    kind === "contact"
-      ? new Ratelimit({
-          redis: client,
-          limiter: Ratelimit.slidingWindow(3, "10 m"),
-          prefix: "icc:rl:contact",
-          analytics: false,
-        })
-      : new Ratelimit({
-          redis: client,
-          limiter: Ratelimit.slidingWindow(5, "10 m"),
-          prefix: "icc:rl:checkout",
-          analytics: false,
-        });
+  const config = LIMITS[kind];
+  const limiter = new Ratelimit({
+    redis: client,
+    limiter: Ratelimit.slidingWindow(config.tokens, config.window),
+    prefix: config.prefix,
+    analytics: false,
+  });
 
   limiters.set(kind, limiter);
   return limiter;
@@ -73,6 +75,69 @@ export type RateLimitResult =
   | { ok: true; remaining?: number }
   | { ok: false; status: 429 | 503; error: string; retryAfter?: number };
 
+function missingLimiterResult(): RateLimitResult {
+  if (isProduction()) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Service temporarily unavailable.",
+    };
+  }
+  // Dev without Upstash: allow through.
+  return { ok: true };
+}
+
+function retryAfterSeconds(reset: number): number {
+  return Math.max(1, Math.ceil((reset - Date.now()) / 1000));
+}
+
+function limitExceeded(reset: number): RateLimitResult {
+  return {
+    ok: false,
+    status: 429,
+    error: "Too many requests. Please try again shortly.",
+    retryAfter: retryAfterSeconds(reset),
+  };
+}
+
+function limiterFailure(error: unknown): RateLimitResult {
+  console.error("Rate limit check failed:", error);
+  if (isProduction()) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Service temporarily unavailable.",
+    };
+  }
+  return { ok: true };
+}
+
+function limitIdentifier(kind: LimitKind, request: Request): string {
+  return `${kind}:${clientIp(request)}`;
+}
+
+/**
+ * Read remaining tokens without consuming one. Used when only some outcomes
+ * (failed ops logins) should count against the window.
+ */
+export async function checkRateLimit(
+  kind: LimitKind,
+  request: Request,
+): Promise<RateLimitResult> {
+  const limiter = getLimiter(kind);
+  if (!limiter) return missingLimiterResult();
+
+  try {
+    const result = await limiter.getRemaining(limitIdentifier(kind, request));
+    if (result.remaining <= 0) {
+      return limitExceeded(result.reset);
+    }
+    return { ok: true, remaining: result.remaining };
+  } catch (error) {
+    return limiterFailure(error);
+  }
+}
+
 export async function enforceRateLimit(
   kind: LimitKind,
   request: Request,
@@ -80,45 +145,18 @@ export async function enforceRateLimit(
   const limiter = getLimiter(kind);
 
   if (!limiter) {
-    if (isProduction()) {
-      return {
-        ok: false,
-        status: 503,
-        error: "Service temporarily unavailable.",
-      };
-    }
-    // Dev without Upstash: allow through.
-    return { ok: true };
+    return missingLimiterResult();
   }
 
-  const ip = clientIp(request);
-
   try {
-    const result = await limiter.limit(`${kind}:${ip}`);
+    const result = await limiter.limit(limitIdentifier(kind, request));
 
     if (!result.success) {
-      const retryAfter = Math.max(
-        1,
-        Math.ceil((result.reset - Date.now()) / 1000),
-      );
-      return {
-        ok: false,
-        status: 429,
-        error: "Too many requests. Please try again shortly.",
-        retryAfter,
-      };
+      return limitExceeded(result.reset);
     }
 
     return { ok: true, remaining: result.remaining };
   } catch (error) {
-    console.error("Rate limit check failed:", error);
-    if (isProduction()) {
-      return {
-        ok: false,
-        status: 503,
-        error: "Service temporarily unavailable.",
-      };
-    }
-    return { ok: true };
+    return limiterFailure(error);
   }
 }
