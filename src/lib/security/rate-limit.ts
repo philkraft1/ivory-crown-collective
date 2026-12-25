@@ -44,8 +44,14 @@ function getLimiter(kind: LimitKind): Ratelimit | null {
 export function clientIp(request: Request): string {
   // Prefer platform-set client IP headers. The first X-Forwarded-For hop is
   // visitor-controlled unless a trusted proxy overwrites it.
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for")?.trim();
+  const vercelIp = vercelForwarded
+    ?.split(",")
+    .map((hop) => hop.trim())
+    .find(Boolean);
   const platformIp =
     request.headers.get("x-nf-client-connection-ip")?.trim() ||
+    vercelIp ||
     request.headers.get("cf-connecting-ip")?.trim() ||
     request.headers.get("x-real-ip")?.trim();
   if (platformIp) return platformIp;

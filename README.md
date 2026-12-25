@@ -3,8 +3,8 @@
 Main website for **Ivory Crown Collective LLC** — web design, software & apps, and IT solutions.
 
 - **Live:** https://ivorycrowncollective.com
-- **Host:** Netlify. `vercel.json` turns off leftover Vercel Git auto-deploys.
-- **Secrets** (Stripe, Resend, Upstash, Turnstile) live in the host’s environment variables, never in git. Production is on Netlify; see [`docs/security.md`](docs/security.md).
+- **Host:** Vercel. Keep `netlify.toml` until the Netlify site is retired.
+- **Secrets** (Stripe, Resend, Upstash, Turnstile) live in the host’s environment variables, never in git. Production is on Vercel; see [`docs/security.md`](docs/security.md).
 
 ## Run locally
 
@@ -28,6 +28,6 @@ Open [http://localhost:3000](http://localhost:3000).
 - Tailwind CSS v4
 - Stripe Checkout, Resend, Upstash, Cloudflare Turnstile
 
-Private lead desk: [https://ivorycrowncollective.com/ops](https://ivorycrowncollective.com/ops). Sign in with `OPS_PASSWORD`. Scout bookmarks New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for approval. Add the page to your home screen for app-style access. Local `npm run dev` keeps the ledger in `.data/ops-store.json`. Production needs `OPS_PASSWORD` and Upstash in Netlify.
+Private lead desk: [https://ivorycrowncollective.com/ops](https://ivorycrowncollective.com/ops). Sign in with `OPS_PASSWORD`. Scout bookmarks New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for approval. Add the page to your home screen for app-style access. Local `npm run dev` keeps the ledger in `.data/ops-store.json`. Production needs `OPS_PASSWORD` and Upstash in Vercel.
 
 See [`docs/security.md`](docs/security.md) for production environment setup.

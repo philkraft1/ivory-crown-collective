@@ -19,11 +19,11 @@ covers the production secrets and checks you need after deploy.
 | `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
 | `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. Without it, `/ops` uses the NJ fixture set. |
 
-Set these in **Netlify → Site configuration → Environment variables** for Production (and Deploy Previews if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
+Set these in **Vercel → Project → Settings → Environment Variables** for Production (and Preview if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
 
 Stripe Dashboard webhook URL: `https://ivorycrowncollective.com/api/stripe/webhook` (event: `checkout.session.completed`).
 
-Production secrets live in Netlify environment variables. Re-enter each secret from the vendor dashboard. Do not paste secrets into chat or git.
+Production secrets live in Vercel environment variables. Re-enter each secret from the vendor dashboard. Do not paste secrets into chat or git.
 
 ## Layers
 
@@ -34,14 +34,14 @@ Production secrets live in Netlify environment variables. Re-enter each secret f
 5. **Turnstile** — bot check on contact **and** checkout (skipped in local dev when keys are absent)
 6. **Stripe integrity** — pinned success/cancel URLs, webhook signature verify, success page retrieves the session before claiming payment, Checkout idempotency keys (offering + IP + 2-minute bucket)
 
-Client IP for rate limits and Turnstile prefers platform headers (`x-nf-client-connection-ip`, then `cf-connecting-ip`, then `x-real-ip`) before falling back to the last `X-Forwarded-For` hop.
+Client IP for rate limits and Turnstile prefers platform headers (`x-nf-client-connection-ip`, then `x-vercel-forwarded-for`, then `cf-connecting-ip`, then `x-real-ip`) before falling back to the last `X-Forwarded-For` hop.
 
 `'unsafe-inline'` remains in `script-src` and `style-src` because Next.js injects inline bootstrap code, Tailwind emits inline styles, the GA snippet is inline, and a nonce-based CSP would force every page to render dynamically. Overlay pages keep a separate framing policy so TikTok LIVE Studio / OBS can embed them.
 
 ## Where to create each secret
 
 These values are **not** in the repo and cannot be invented by an agent. Create
-them in each vendor dashboard, then paste into **Netlify Production** env
+them in each vendor dashboard, then paste into **Vercel Production** env
 (and `.env.local` for local testing).
 
 | Variable | Where to get it |
@@ -53,14 +53,14 @@ them in each vendor dashboard, then paste into **Netlify Production** env
 | `TURNSTILE_SECRET_KEY` | Same Turnstile widget → **Secret Key** |
 | `STRIPE_WEBHOOK_SECRET` | [dashboard.stripe.com/webhooks](https://dashboard.stripe.com/webhooks) (**live** mode if `STRIPE_SECRET_KEY` is live) — endpoint `https://ivorycrowncollective.com/api/stripe/webhook`, event `checkout.session.completed` → **Signing secret** (`whsec_...`) |
 
-After pasting into Netlify Production, redeploy so runtime picks them up. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is build-time and **requires a rebuild**.
+After pasting into Vercel Production, redeploy so runtime picks them up. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is build-time and **requires a rebuild**.
 
 ## Setup recipes
 
 ### Upstash
 
 1. Create a free Redis database at [console.upstash.com](https://console.upstash.com)
-2. Copy REST URL + token into `.env.local` / Netlify Production env
+2. Copy REST URL + token into `.env.local` / Vercel Production env
 
 Limits (per IP):
 
