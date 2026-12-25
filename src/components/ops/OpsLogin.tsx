@@ -51,7 +51,7 @@ export function OpsLogin({
           <p className="font-medium text-pearl">This desk is not open yet.</p>
           <p className="mt-2 text-sm leading-relaxed text-pearl/65">
             Set <code className="text-gold-bright">OPS_PASSWORD</code> and the
-            Upstash Redis keys in Netlify, then redeploy. After that, this page
+            Upstash Redis keys in Vercel, then redeploy. After that, this page
             will ask for the password.
           </p>
         </div>

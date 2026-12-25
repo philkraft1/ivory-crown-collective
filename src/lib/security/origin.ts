@@ -52,10 +52,10 @@ export function allowedOrigins(): string[] {
   addOrigin(origins, process.env.DEPLOY_PRIME_URL);
   addOrigin(origins, process.env.DEPLOY_URL);
 
-  // Keep Vercel preview hosts working until DNS moves off the old project.
-  if (!isProduction()) {
-    addOrigin(origins, process.env.VERCEL_URL);
-  }
+  // Vercel sets these on production and preview deployments.
+  addOrigin(origins, process.env.VERCEL_URL);
+  addOrigin(origins, process.env.VERCEL_BRANCH_URL);
+  addOrigin(origins, process.env.VERCEL_PROJECT_PRODUCTION_URL);
 
   return [...origins];
 }

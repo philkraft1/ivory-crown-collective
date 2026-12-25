@@ -272,8 +272,7 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong className="text-pearl">Hosting provider</strong> — hosting and
-                  operational logs. The current host is Vercel; production is moving to
-                  Netlify. See{" "}
+                  operational logs. The production host is Vercel. See{" "}
                   <a
                     className="text-gold-bright underline underline-offset-4"
                     href="https://www.netlify.com/privacy/"
