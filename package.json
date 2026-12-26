@@ -9,23 +9,23 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.38.2",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "next": "^16.5.3",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
     "stripe": "^22.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5"
   },
   "overrides": {
@@ -38,7 +38,7 @@
     "brace-expansion@1": "1.1.22",
     "brace-expansion@5": "5.1.6",
     "minimatch@10": "10.2.6",
-    "minimatch@11": "11.0.22",
+    "minimatch@11": "11.0.27",
     "typescript-eslint": "8.77.0",
     "@typescript-eslint/eslint-plugin": "8.77.0",
     "@typescript-eslint/parser": "8.77.0",
