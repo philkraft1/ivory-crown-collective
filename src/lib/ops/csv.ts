@@ -21,6 +21,7 @@ export function leadsToCsv(leads: Lead[]): string {
     "status",
     "reasons",
     "pitch",
+    "lastCall",
   ];
   const rows = leads.map((lead) =>
     [
@@ -37,6 +38,7 @@ export function leadsToCsv(leads: Lead[]): string {
       lead.status,
       lead.reasons.join(" | "),
       lead.pitchAngle,
+      lead.calls?.[0]?.outcome ?? "",
     ]
       .map(cell)
       .join(","),

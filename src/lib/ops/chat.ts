@@ -1,3 +1,4 @@
+import { endActivePracticeCalls, endPracticeCall, startPracticeCall } from "@/lib/ops/caller";
 import { leadDedupeKeys, nowIso } from "@/lib/ops/ids";
 import { approveLead, draftForLead, draftNewBookmarks } from "@/lib/ops/closer";
 import { completeChat } from "@/lib/ops/model";
@@ -49,6 +50,7 @@ export async function handleUserChat(text: string): Promise<void> {
 
   if (/\b(stop|cancel|halt)\b/.test(lower)) {
     await requestScoutCancel();
+    const ended = await endActivePracticeCalls();
     await appendMessage({
       author: "scout",
       text: "Stopping the current search.",
@@ -57,6 +59,12 @@ export async function handleUserChat(text: string): Promise<void> {
       author: "closer",
       text: "Holding drafts until you say otherwise.",
     });
+    if (ended) {
+      await appendMessage({
+        author: "caller",
+        text: "Ended the open practice call.",
+      });
+    }
     return;
   }
 
@@ -83,6 +91,7 @@ export async function handleUserChat(text: string): Promise<void> {
 
   if (/\b(do not contact|don't contact|dnc)\b/.test(lower) && named) {
     await markLead(named, "do not contact", true);
+    await endPracticeCall(named.id, "do not contact");
     await appendMessage({
       author: "closer",
       text: `${named.name} is on the do-not-contact list. I will not draft or send.`,
@@ -92,6 +101,7 @@ export async function handleUserChat(text: string): Promise<void> {
 
   if (/\b(skip|dismiss)\b/.test(lower) && named) {
     await markLead(named, "dismissed");
+    await endPracticeCall(named.id, "ended");
     await appendMessage({
       author: "scout",
       text: `Dismissed ${named.name}. I will leave it out of later sweeps unless you restore it.`,
@@ -110,6 +120,15 @@ export async function handleUserChat(text: string): Promise<void> {
 
   if (/\bapprove\b/.test(lower) && named) {
     await approveLead(named.id);
+    return;
+  }
+
+  if (
+    named &&
+    /\b(practice call|call)\b/.test(lower) &&
+    !/\b(draft|script|email|approve)\b/.test(lower)
+  ) {
+    await startPracticeCall(named.id);
     return;
   }
 
@@ -136,7 +155,7 @@ export async function handleUserChat(text: string): Promise<void> {
     {
       role: "system",
       content:
-        "You are the Ivory Crown Collective ops room. Reply in two short labeled lines, one from Scout and one from Closer. Do not invent businesses. If the user wants a search, tell them to say search <category> in <town>.",
+        "You are the Ivory Crown Collective ops room. Reply in short labeled lines from Scout, Closer, and Caller. Do not invent businesses. If the user wants a search, tell them to say search <category> in <town>. Caller only runs practice calls after approval.",
     },
     { role: "user", content: trimmed },
   ]);
@@ -153,5 +172,9 @@ export async function handleUserChat(text: string): Promise<void> {
   await appendMessage({
     author: "closer",
     text: "I can draft a call script, skip a named lead, or wait for you to approve an email. I will not contact anyone on my own.",
+  });
+  await appendMessage({
+    author: "caller",
+    text: "I can run a practice call after you approve it. Say call and the business name. Live phone dialing stays off until a carrier is configured.",
   });
 }
