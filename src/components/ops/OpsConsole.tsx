@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CallerPractice } from "@/components/ops/CallerPractice";
 import type { ChatMessage, Lead, LeadStatus, PlacesQuota, RunState } from "@/lib/ops/types";
 import { DEFAULT_CATEGORIES, DEFAULT_TOWNS_732 } from "@/lib/ops/territory";
 
@@ -38,6 +39,7 @@ const AUTHOR_LABEL: Record<ChatMessage["author"], string> = {
   you: "You",
   scout: "Scout",
   closer: "Closer",
+  caller: "Caller",
   system: "Desk",
 };
 
@@ -153,6 +155,12 @@ export function OpsConsole({
   }, []);
 
   useEffect(() => {
+    const scroller = chatScrollRef.current;
+    if (!scroller) return;
+    scroller.scrollTop = scroller.scrollHeight;
+  }, []);
+
+  useEffect(() => {
     const latestId = messages[messages.length - 1]?.id ?? null;
     if (!latestId || latestId === lastMessageIdRef.current) return;
     lastMessageIdRef.current = latestId;
@@ -235,12 +243,17 @@ export function OpsConsole({
       setError("Could not update that lead.");
       return;
     }
-    if (body.action === "approve") {
+    if (
+      body.action === "approve" ||
+      body.action === "approve-call" ||
+      body.action === "call-reply" ||
+      body.action === "call-end"
+    ) {
       const json = (await response.json().catch(() => null)) as {
         note?: string;
       } | null;
       if (json?.note) setNotice(json.note);
-      setPane("room");
+      if (body.action === "approve") setPane("room");
     }
     if (body.action === "dismiss" || body.action === "dnc") {
       setSelectedId(null);
@@ -276,7 +289,8 @@ export function OpsConsole({
           </h1>
           <p className="mt-1 max-w-xl text-sm text-pearl/60">
             Scout finds New Jersey businesses with no site or a weak site. Closer
-            drafts a call and email. Nothing goes out until you approve it.
+            drafts a call and email. Caller can rehearse the conversation after
+            you approve a practice call. Nothing goes out until you approve it.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -572,7 +586,7 @@ export function OpsConsole({
         >
           <div className="border-b border-white/10 px-4 py-3">
             <h2 className="font-[family-name:var(--font-cinzel)] text-xl">Room</h2>
-            <p className="text-xs text-pearl/50">You, Scout, and Closer share this chat.</p>
+            <p className="text-xs text-pearl/50">You, Scout, Closer, and Caller share this chat.</p>
           </div>
           <div ref={chatScrollRef} className="flex-1 space-y-3 overflow-auto p-4">
             {messages.map((message) => (
@@ -596,6 +610,7 @@ export function OpsConsole({
               `search ${category} in ${town}`,
               "sweep 732",
               "what do we have",
+              selected ? `call ${selected.name}` : "call",
               "stop",
             ].map((prompt) => (
               <button
@@ -603,6 +618,7 @@ export function OpsConsole({
                 type="button"
                 disabled={
                   busy ||
+                  (prompt === "call" && !selected) ||
                   (placesLive &&
                     quota.remaining <= 0 &&
                     (prompt.startsWith("search ") || prompt === "sweep 732"))
@@ -629,7 +645,7 @@ export function OpsConsole({
                 id="ops-chat"
                 value={chatText}
                 onChange={(event) => setChatText(event.target.value)}
-                placeholder="Ask Scout or Closer"
+                placeholder="Ask Scout, Closer, or Caller"
                 className="flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-pearl"
               />
               <button
@@ -761,6 +777,8 @@ function LeadDetail({
           <p className="whitespace-pre-wrap">{lead.draft.emailBody}</p>
         </div>
       )}
+
+      <CallerPractice lead={lead} busy={busy} onPatch={onPatch} />
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button

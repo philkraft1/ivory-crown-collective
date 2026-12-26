@@ -34,7 +34,7 @@ function emptyState(): OpsState {
       {
         id: newId("msg"),
         author: "system",
-        text: "Ops room is open. Scout finds New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for your approval.",
+        text: "Ops room is open. Scout finds New Jersey businesses with no site or a weak site. Closer drafts outreach and waits for your approval. Caller can run a practice call after you approve it.",
         createdAt: nowIso(),
       },
     ],
@@ -55,10 +55,14 @@ function withDefaults(state: OpsState): OpsState {
       monthCount: 0,
     },
   };
-  if (!isProduction()) return next;
+  const leads = next.leads.map((lead) => ({
+    ...lead,
+    calls: lead.calls ?? [],
+  }));
+  if (!isProduction()) return { ...next, leads };
   return {
     ...next,
-    leads: next.leads.filter((lead) => lead.source !== "fixture"),
+    leads: leads.filter((lead) => lead.source !== "fixture"),
   };
 }
 

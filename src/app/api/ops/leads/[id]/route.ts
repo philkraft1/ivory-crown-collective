@@ -1,16 +1,21 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { endPracticeCall, replyToPracticeCall, startPracticeCall } from "@/lib/ops/caller";
 import { leadDedupeKeys, nowIso } from "@/lib/ops/ids";
 import { approveLead, draftForLead } from "@/lib/ops/closer";
 import { guardOpsRequest, readOpsJson } from "@/lib/ops/guard";
 import { readOpsState, updateOpsState } from "@/lib/ops/store";
-import { LEAD_STATUSES } from "@/lib/ops/types";
+import { CALL_OUTCOMES, LEAD_STATUSES } from "@/lib/ops/types";
 
 const patchSchema = z.object({
   rating: z.number().int().min(1).max(10).optional(),
   email: z.string().trim().max(120).optional(),
   status: z.enum(LEAD_STATUSES).optional(),
-  action: z.enum(["draft", "approve", "dismiss", "dnc"]).optional(),
+  action: z
+    .enum(["draft", "approve", "dismiss", "dnc", "approve-call", "call-reply", "call-end"])
+    .optional(),
+  text: z.string().trim().max(1000).optional(),
+  outcome: z.enum(CALL_OUTCOMES).optional(),
 });
 
 export async function PATCH(
@@ -59,6 +64,42 @@ export async function PATCH(
     });
   }
 
+  if (parsed.data.action === "approve-call") {
+    const result = await startPracticeCall(id);
+    const next = await readOpsState();
+    return NextResponse.json({
+      lead: result.lead,
+      note: result.note,
+      leads: next.leads,
+      messages: next.messages,
+    });
+  }
+
+  if (parsed.data.action === "call-reply") {
+    const result = await replyToPracticeCall(id, parsed.data.text ?? "");
+    const next = await readOpsState();
+    if (!result.lead) {
+      return NextResponse.json({ error: result.note }, { status: 400 });
+    }
+    return NextResponse.json({
+      lead: result.lead,
+      note: result.note,
+      leads: next.leads,
+      messages: next.messages,
+    });
+  }
+
+  if (parsed.data.action === "call-end") {
+    const result = await endPracticeCall(id, parsed.data.outcome ?? "ended");
+    const next = await readOpsState();
+    return NextResponse.json({
+      lead: result.lead,
+      note: result.note,
+      leads: next.leads,
+      messages: next.messages,
+    });
+  }
+
   const status =
     parsed.data.action === "dismiss"
       ? "dismissed"
@@ -88,6 +129,13 @@ export async function PATCH(
     }
     return current;
   });
+
+  if (parsed.data.action === "dnc" || parsed.data.action === "dismiss") {
+    await endPracticeCall(
+      id,
+      parsed.data.action === "dnc" ? "do not contact" : "ended",
+    );
+  }
 
   const next = await readOpsState();
   return NextResponse.json({

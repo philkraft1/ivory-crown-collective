@@ -52,6 +52,33 @@ export type OutreachDraft = {
   createdAt: string;
 };
 
+export const CALL_OUTCOMES = [
+  "in progress",
+  "interested",
+  "callback requested",
+  "not interested",
+  "do not contact",
+  "ended",
+] as const;
+
+export type CallOutcome = (typeof CALL_OUTCOMES)[number];
+
+export type CallTurn = {
+  speaker: "caller" | "lead";
+  text: string;
+  createdAt: string;
+};
+
+export type CallRecord = {
+  id: string;
+  mode: "practice";
+  status: "active" | "completed";
+  outcome: CallOutcome;
+  turns: CallTurn[];
+  startedAt: string;
+  endedAt?: string;
+};
+
 export type Lead = {
   id: string;
   placeId?: string;
@@ -73,11 +100,12 @@ export type Lead = {
   reviewCount?: number;
   audit?: WebsiteAudit;
   draft?: OutreachDraft;
+  calls?: CallRecord[];
   createdAt: string;
   updatedAt: string;
 };
 
-export const CHAT_AUTHORS = ["you", "scout", "closer", "system"] as const;
+export const CHAT_AUTHORS = ["you", "scout", "closer", "caller", "system"] as const;
 
 export type ChatAuthor = (typeof CHAT_AUTHORS)[number];
 

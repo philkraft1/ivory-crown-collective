@@ -30,6 +30,24 @@ const cspDirectives = [
 
 const contentSecurityPolicy = cspDirectives.join("; ").concat(";");
 
+function permissionsPolicy(microphone: "()" | "(self)"): string {
+  return [
+    "camera=()",
+    `microphone=${microphone}`,
+    "geolocation=()",
+    "browsing-topics=()",
+    "payment=()",
+    "usb=()",
+    "bluetooth=()",
+    "midi=()",
+    "interest-cohort=()",
+    "accelerometer=()",
+    "gyroscope=()",
+    "magnetometer=()",
+    "display-capture=()",
+  ].join(", ");
+}
+
 const reportingEndpoints = { group: "csp-endpoint", max_age: 86400, endpoints: [{ url: "/api/csp-report" }] };
 
 const securityHeaders = [
@@ -49,21 +67,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: [
-      "camera=()",
-      "microphone=()",
-      "geolocation=()",
-      "browsing-topics=()",
-      "payment=()",
-      "usb=()",
-      "bluetooth=()",
-      "midi=()",
-      "interest-cohort=()",
-      "accelerometer=()",
-      "gyroscope=()",
-      "magnetometer=()",
-      "display-capture=()",
-    ].join(", "),
+    value: permissionsPolicy("()"),
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
@@ -108,6 +112,14 @@ const nextConfig: NextConfig = {
       {
         source: "/:path((?!overlay/).*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/ops",
+        headers: [{ key: "Permissions-Policy", value: permissionsPolicy("(self)") }],
+      },
+      {
+        source: "/ops/:path*",
+        headers: [{ key: "Permissions-Policy", value: permissionsPolicy("(self)") }],
       },
     ];
   },
