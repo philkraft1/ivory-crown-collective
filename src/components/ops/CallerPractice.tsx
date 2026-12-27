@@ -1,6 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  listCallerVoices,
+  loadCallerVoiceSettings,
+  saveCallerVoiceSettings,
+  speakWithBrowserVoice,
+  splitSpokenChunks,
+  whenCallerVoicesReady,
+} from "@/lib/ops/caller-voice";
 import type { CallRecord, Lead } from "@/lib/ops/types";
 
 type SpeechRecognitionLike = {
@@ -23,25 +31,43 @@ function recognitionCtor(): (new () => SpeechRecognitionLike) | null {
   return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
 }
 
-function speak(text: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.rate = 1;
-  window.speechSynthesis.speak(utterance);
-}
-
 function activeCall(lead: Lead): CallRecord | undefined {
   return lead.calls?.find((call) => call.status === "active");
+}
+
+async function playNaturalSpeech(text: string, audioRef: { current: HTMLAudioElement | null }) {
+  const chunks = splitSpokenChunks(text);
+  for (const chunk of chunks) {
+    const response = await fetch("/api/ops/speech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: chunk }),
+    });
+    if (!response.ok) return false;
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    await new Promise<void>((resolve, reject) => {
+      audio.onended = () => resolve();
+      audio.onerror = () => reject(new Error("audio"));
+      void audio.play().catch(reject);
+    }).finally(() => URL.revokeObjectURL(url));
+  }
+  return true;
 }
 
 export function CallerPractice({
   lead,
   busy,
+  modelLive,
+  speechLive,
   onPatch,
 }: {
   lead: Lead;
   busy: boolean;
+  modelLive: boolean;
+  speechLive: boolean;
   onPatch: (body: Record<string, unknown>) => void;
 }) {
   const call = activeCall(lead);
@@ -49,10 +75,47 @@ export function CallerPractice({
   const [reply, setReply] = useState("");
   const [listening, setListening] = useState(false);
   const [speechNote, setSpeechNote] = useState("");
+  const [voiceURI, setVoiceURI] = useState("");
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const spokenRef = useRef("");
   const heardActiveRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const canListen = Boolean(recognitionCtor());
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setVoiceURI(loadCallerVoiceSettings().voiceURI);
+      setVoices(listCallerVoices());
+    });
+    const cancel = whenCallerVoicesReady(() => setVoices(listCallerVoices()));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cancel();
+    };
+  }, []);
+
+  async function speak(text: string) {
+    audioRef.current?.pause();
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    if (speechLive) {
+      try {
+        const played = await playNaturalSpeech(text, audioRef);
+        if (played) {
+          setSpeechNote("Speaking with the natural Caller voice.");
+          return;
+        }
+      } catch {
+        // Fall through to the browser voice.
+      }
+    }
+    speakWithBrowserVoice(text, voiceURI);
+    setSpeechNote(
+      speechLive
+        ? "Natural speech was unavailable, so the browser voice spoke instead."
+        : "Speaking with the best available browser voice.",
+    );
+  }
 
   useEffect(() => {
     if (call) heardActiveRef.current = true;
@@ -64,12 +127,17 @@ export function CallerPractice({
     const key = `${lastCaller.createdAt}:${lastCaller.text}`;
     if (spokenRef.current === key) return;
     spokenRef.current = key;
-    speak(lastCaller.text);
-  }, [call, latest, lead.updatedAt]);
+    void speak(lastCaller.text);
+    // speak() reads the latest voice settings from closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [call, latest, lead.updatedAt, speechLive, voiceURI]);
 
   useEffect(() => {
+    const recognition = recognitionRef;
+    const audio = audioRef;
     return () => {
-      recognitionRef.current?.stop();
+      recognition.current?.stop();
+      audio.current?.pause();
       if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     };
   }, []);
@@ -119,11 +187,36 @@ export function CallerPractice({
       <div>
         <p className="text-gold">Caller</p>
         <p className="mt-1 text-sm text-pearl/65">
-          Approve a practice call to rehearse the conversation here. The desk can
-          speak and listen in the browser. Live phone dialing stays off until a
-          free carrier is configured.
+          Approve a practice call to rehearse the conversation here.{" "}
+          {modelLive
+            ? "Caller can talk through the lead with you in a normal conversation."
+            : "Caller is using the desk script until a free model key is added."}{" "}
+          {speechLive
+            ? "Replies play in a natural voice."
+            : "The desk uses the most natural browser voice it can find."}{" "}
+          Live phone dialing stays off until a free carrier is configured.
         </p>
       </div>
+
+      <label className="block text-sm text-pearl/70">
+        Browser voice
+        <select
+          value={voiceURI}
+          onChange={(event) => {
+            const next = event.target.value;
+            setVoiceURI(next);
+            saveCallerVoiceSettings({ voiceURI: next });
+          }}
+          className="mt-1 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-pearl"
+        >
+          <option value="">Auto (most natural English)</option>
+          {voices.map((voice) => (
+            <option key={voice.voiceURI} value={voice.voiceURI}>
+              {voice.name} ({voice.lang})
+            </option>
+          ))}
+        </select>
+      </label>
 
       {!call && (
         <button
@@ -190,7 +283,7 @@ export function CallerPractice({
                 const lastCaller = [...call.turns]
                   .reverse()
                   .find((turn) => turn.speaker === "caller");
-                if (lastCaller) speak(lastCaller.text);
+                if (lastCaller) void speak(lastCaller.text);
               }}
               className="rounded-lg border border-white/15 px-3 py-2 text-sm disabled:opacity-60"
             >

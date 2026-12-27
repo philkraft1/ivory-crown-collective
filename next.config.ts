@@ -14,6 +14,7 @@ const cspDirectives = [
   "object-src 'none'",
   "img-src 'self' data: https://*.stripe.com https://*.google-analytics.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com https://*.g.doubleclick.net https://*.googlesyndication.com https://*.gstatic.com https://*.adtrafficquality.google",
   "font-src 'self' data: https://fonts.gstatic.com",
+  "media-src 'self' blob:",
   "style-src 'self' 'unsafe-inline' https://www.gstatic.com https://fonts.googleapis.com",
   // Stripe Checkout + Cloudflare Turnstile + Google Analytics + AdSense
   "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://www.google.com https://fundingchoicesmessages.google.com https://securepubads.g.doubleclick.net https://*.adtrafficquality.google",

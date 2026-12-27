@@ -7,6 +7,8 @@ import { guardOpsRequest, readOpsJson } from "@/lib/ops/guard";
 import { readOpsState, updateOpsState } from "@/lib/ops/store";
 import { CALL_OUTCOMES, LEAD_STATUSES } from "@/lib/ops/types";
 
+export const maxDuration = 60;
+
 const patchSchema = z.object({
   rating: z.number().int().min(1).max(10).optional(),
   email: z.string().trim().max(120).optional(),

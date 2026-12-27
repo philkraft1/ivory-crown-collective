@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { placesConfigured } from "@/lib/ops/places";
 import { quotaFromUsage } from "@/lib/ops/places-quota";
-import { modelConfigured } from "@/lib/ops/model";
+import { modelConfigured, speechConfigured } from "@/lib/ops/model";
 import { usingDevOpsPassword } from "@/lib/ops/auth";
 import { guardOpsRequest } from "@/lib/ops/guard";
 import { readOpsState } from "@/lib/ops/store";
@@ -19,6 +19,7 @@ export async function GET(request: Request) {
       placesLive: placesConfigured(),
       placesQuota: quotaFromUsage(state.placesUsage),
       modelLive: modelConfigured(),
+      speechLive: speechConfigured(),
       devPassword: usingDevOpsPassword(),
     });
   } catch {

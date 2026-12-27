@@ -151,17 +151,22 @@ export async function handleUserChat(text: string): Promise<void> {
     return;
   }
 
+  const history = state.messages.slice(0, -1).slice(-12).map((message) => ({
+    role: message.author === "you" ? ("user" as const) : ("assistant" as const),
+    content: `${message.author}: ${message.text}`,
+  }));
   const polished = await completeChat([
     {
       role: "system",
       content:
-        "You are the Ivory Crown Collective ops room. Reply in short labeled lines from Scout, Closer, and Caller. Do not invent businesses. If the user wants a search, tell them to say search <category> in <town>. Caller only runs practice calls after approval.",
+        "You are the Ivory Crown Collective ops room. Talk naturally with the operator. Keep replies short. Do not invent businesses. If the user wants a search, tell them to say search <category> in <town>. Caller only runs practice calls after approval. Never claim a live customer call or email went out unless the desk already recorded it.",
     },
+    ...history,
     { role: "user", content: trimmed },
   ]);
 
   if (polished) {
-    await appendMessage({ author: "scout", text: polished });
+    await appendMessage({ author: "caller", text: polished });
     return;
   }
 
