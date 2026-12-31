@@ -12,6 +12,8 @@ type OpsPayload = {
   run: RunState;
   placesLive?: boolean;
   placesQuota?: PlacesQuota;
+  modelLive?: boolean;
+  speechLive?: boolean;
 };
 
 type Pane = "leads" | "lead" | "room";
@@ -49,18 +51,24 @@ export function OpsConsole({
   initialRun,
   placesLive,
   initialQuota,
+  initialModelLive = false,
+  initialSpeechLive = false,
 }: {
   initialLeads: Lead[];
   initialMessages: ChatMessage[];
   initialRun: RunState;
   placesLive: boolean;
   initialQuota: PlacesQuota;
+  initialModelLive?: boolean;
+  initialSpeechLive?: boolean;
 }) {
   const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [run, setRun] = useState<RunState>(initialRun);
   const [quota, setQuota] = useState<PlacesQuota>(initialQuota);
+  const [modelLive, setModelLive] = useState(initialModelLive);
+  const [speechLive, setSpeechLive] = useState(initialSpeechLive);
   const [filter, setFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -141,6 +149,8 @@ export function OpsConsole({
     );
     setRun(json.run);
     if (json.placesQuota) setQuota(json.placesQuota);
+    if (typeof json.modelLive === "boolean") setModelLive(json.modelLive);
+    if (typeof json.speechLive === "boolean") setSpeechLive(json.speechLive);
     setSelectedId((current) => current ?? json.leads[0]?.id ?? null);
     return json;
   }
@@ -564,6 +574,8 @@ export function OpsConsole({
             <LeadDetail
               lead={selected}
               busy={busy}
+              modelLive={modelLive}
+              speechLive={speechLive}
               onPatch={(body) => void patchLead(selected.id, body)}
             />
           ) : (
@@ -684,10 +696,14 @@ function Stat({
 function LeadDetail({
   lead,
   busy,
+  modelLive,
+  speechLive,
   onPatch,
 }: {
   lead: Lead;
   busy: boolean;
+  modelLive: boolean;
+  speechLive: boolean;
   onPatch: (body: Record<string, unknown>) => void;
 }) {
   return (
@@ -778,7 +794,13 @@ function LeadDetail({
         </div>
       )}
 
-      <CallerPractice lead={lead} busy={busy} onPatch={onPatch} />
+      <CallerPractice
+        lead={lead}
+        busy={busy}
+        modelLive={modelLive}
+        speechLive={speechLive}
+        onPatch={onPatch}
+      />
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button

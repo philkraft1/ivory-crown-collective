@@ -69,6 +69,24 @@ function classifyReply(text: string): CallOutcome | "continue" | "pitch" | "who"
   return "continue";
 }
 
+function spokenText(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[*_`#]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 420);
+}
+
+function outcomeFromReply(heard: string): { outcome: CallOutcome; done: boolean } {
+  const intent = classifyReply(heard);
+  if (intent === "do not contact") return { outcome: "do not contact", done: true };
+  if (intent === "not interested") return { outcome: "not interested", done: true };
+  if (intent === "callback requested") return { outcome: "callback requested", done: false };
+  if (intent === "interested") return { outcome: "interested", done: false };
+  return { outcome: "in progress", done: false };
+}
+
 function callerReply(lead: Lead, heard: string, stage: number): {
   text: string;
   outcome: CallOutcome;
@@ -144,32 +162,34 @@ async function spokenReply(
 ): Promise<{ text: string; outcome: CallOutcome; done: boolean }> {
   const leadTurns = call.turns.filter((item) => item.speaker === "lead").length;
   const scripted = callerReply(lead, heard, leadTurns);
-  if (scripted.done || scripted.outcome === "callback requested") return scripted;
+  if (scripted.outcome === "do not contact") return scripted;
 
-  const history = call.turns
-    .map((item) => `${item.speaker === "caller" ? "Caller" : "Lead"}: ${item.text}`)
-    .join("\n");
-  const polished = await completeChat([
+  const history = call.turns.map((item) => ({
+    role: item.speaker === "caller" ? ("assistant" as const) : ("user" as const),
+    content: item.text,
+  }));
+  const reply = await completeChat([
     {
       role: "system",
       content: [
         `You are the ${SITE.name} assistant on a practice call for ${SITE.founder.name}.`,
+        "Speak like a calm person on the phone. Use contractions. Answer what they actually said.",
         "Identify yourself as an AI assistant if asked. Never claim to be a person.",
-        "This is a desk practice call, not a live phone line. Keep replies to two short spoken sentences.",
+        "This is a desk practice call, not a live phone line.",
+        "Keep each reply to one to three short spoken sentences. No lists, markdown, or stage directions.",
         "Do not invent prices, discounts, or guarantees. Do not promise a live visit.",
         `Lead: ${lead.name} in ${lead.town}. Offer: ${lead.suggestedOffer}.`,
         `Observation: ${lead.reasons[0] || lead.pitchAngle}`,
         `If they want a next step, offer ${SITE.email} or ${SITE.phoneDisplay}.`,
+        "If they ask to stop or not be contacted, agree and end politely.",
       ].join(" "),
     },
-    {
-      role: "user",
-      content: `${history}\nLead: ${heard}\nReply as Caller.`,
-    },
+    ...history,
+    { role: "user", content: heard },
   ]);
-  const text = polished?.replace(/\s+/g, " ").trim() ?? "";
-  if (text && text.length <= 420) {
-    return { ...scripted, text };
+  const text = spokenText(reply ?? "");
+  if (text) {
+    return { text, ...outcomeFromReply(heard) };
   }
   return scripted;
 }
