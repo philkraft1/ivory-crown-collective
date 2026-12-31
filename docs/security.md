@@ -18,7 +18,7 @@ covers the production secrets and checks you need after deploy.
 | `OPS_PASSWORD` | Password for the private `/ops` lead desk. **Required in prod.** Local `npm run dev` uses `icc-ops-dev` and stores the ledger in `.data/ops-store.json`. |
 | `OPS_SESSION_SECRET` | Optional HMAC secret for the ops session cookie. Defaults to `OPS_PASSWORD`. |
 | `GOOGLE_PLACES_API_KEY` | Live listing search for Scout. **Required in prod for live leads.** Without it, production `/ops` does not load sample listings. Local `npm run dev` still uses the NJ fixture set. Production Approve emails the lead; leftover sample leads are hidden and are not practice-sent. |
-| Caller | Practice calls stay on the signed-in desk. `/ops` may use the browser microphone for speech replies. Optional `GROQ_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` lets Caller hold a conversation. A Groq key also generates natural speech on the server. Live PSTN dialing is not enabled. |
+| Caller | Practice calls stay on the signed-in desk. `/ops` may use the browser microphone for speech replies. Optional `GROQ_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` lets the ops room and Caller share a conversation model. Desk chat is capped at 80 model replies per day and 1,200 per month. A Groq key also generates natural speech on the server. Live PSTN dialing is not enabled. Chat cannot send email or place a live call unless the existing approval gates already allow that. |
 
 Set these in **Vercel → Project → Settings → Environment Variables** for Production (and Preview if you want forms to work there), then redeploy. Missing Upstash, Turnstile, Resend, or site URL in production causes the affected API to **fail closed** (HTTP 503 / 403), not open.
 
@@ -53,9 +53,9 @@ them in each vendor dashboard, then paste into **Vercel Production** env
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | [dash.cloudflare.com → Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) — Add widget, hostnames: `ivorycrowncollective.com` (+ `localhost` optional) → **Site Key** |
 | `TURNSTILE_SECRET_KEY` | Same Turnstile widget → **Secret Key** |
 | `STRIPE_WEBHOOK_SECRET` | [dashboard.stripe.com/webhooks](https://dashboard.stripe.com/webhooks) (**live** mode if `STRIPE_SECRET_KEY` is live) — endpoint `https://ivorycrowncollective.com/api/stripe/webhook`, event `checkout.session.completed` → **Signing secret** (`whsec_...`) |
-| `GROQ_API_KEY` | [console.groq.com/keys](https://console.groq.com/keys) — free key for Caller conversation and natural speech. Optional. |
-| `GEMINI_API_KEY` | [aistudio.google.com](https://aistudio.google.com/) — free key for Caller conversation. Optional. Does not unlock natural speech. |
-| `OPENAI_API_KEY` | OpenAI dashboard — conversation only. Optional. |
+| `GROQ_API_KEY` | [console.groq.com/keys](https://console.groq.com/keys) — free key for ops-room conversation, Caller conversation, and natural speech. Optional. Preferred when more than one model key is set. |
+| `GEMINI_API_KEY` | [aistudio.google.com](https://aistudio.google.com/) — free key for ops-room and Caller conversation. Optional. Does not unlock natural speech. |
+| `OPENAI_API_KEY` | OpenAI dashboard — conversation only. Optional. Used after Groq and Gemini. |
 
 After pasting into Vercel Production, redeploy so runtime picks them up. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is build-time and **requires a rebuild**.
 

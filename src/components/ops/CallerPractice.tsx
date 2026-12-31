@@ -189,8 +189,8 @@ export function CallerPractice({
         <p className="mt-1 text-sm text-pearl/65">
           Approve a practice call to rehearse the conversation here.{" "}
           {modelLive
-            ? "Caller can talk through the lead with you in a normal conversation."
-            : "Caller is using the desk script until a free model key is added."}{" "}
+            ? "A conversation model key is configured, so Caller can try a normal conversation."
+            : "No conversation model key is configured. Caller is using the desk script."}{" "}
           {speechLive
             ? "Replies play in a natural voice."
             : "The desk uses the most natural browser voice it can find."}{" "}
