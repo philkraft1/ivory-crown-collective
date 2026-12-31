@@ -174,7 +174,8 @@ export default function PrivacyPage() {
                       <td className="px-4 py-3 text-pearl">Stripe Checkout</td>
                       <td className="px-4 py-3">
                         Name, email, billing address (if provided), offering purchased (for example
-                        web-design deposit, software deposit, IT package, or strategy consult),
+                        web-design deposit, software deposit, IT package, SEO package, or strategy
+                        consult),
                         amount, and payment status. Stripe collects card or wallet details. We do
                         not store full card numbers.
                       </td>
@@ -212,8 +213,8 @@ export default function PrivacyPage() {
                 4. How we use it
               </h2>
               <ul className="mt-4 list-disc space-y-2 pl-5">
-                <li>Respond to inquiries and book web design, software, or IT work.</li>
-                <li>Process deposits and consult fees and confirm payment.</li>
+                <li>Respond to inquiries and book web design, software, IT, or search work.</li>
+                <li>Process deposits, package fees, and consult fees and confirm payment.</li>
                 <li>Prevent spam, fraud, and abuse.</li>
                 <li>Keep business, tax, and legal records.</li>
                 <li>Operate, debug, and secure this website.</li>

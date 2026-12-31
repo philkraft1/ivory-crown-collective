@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
 import { formatUsd, getOffering } from "@/lib/payments";
-import { CARE_DOOR, SERVICES, SITE } from "@/lib/site";
+import { CARE_DOOR, SEARCH_DOOR, SERVICES, SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
@@ -17,6 +17,11 @@ const offers = [
     title: service.title,
     line: service.lede,
   })),
+  {
+    href: SEARCH_DOOR.href,
+    title: SEARCH_DOOR.title,
+    line: SEARCH_DOOR.lede,
+  },
   {
     href: CARE_DOOR.href,
     title: CARE_DOOR.title,

@@ -12,6 +12,7 @@ type PaidSession = {
   currency: string | null;
   monthlyCare: boolean;
   itSolutions: boolean;
+  searchPackage: boolean;
 };
 
 const emptySession: PaidSession = {
@@ -22,6 +23,7 @@ const emptySession: PaidSession = {
   currency: null,
   monthlyCare: false,
   itSolutions: false,
+  searchPackage: false,
 };
 
 async function verifyPaidSession(sessionId: string | undefined): Promise<PaidSession> {
@@ -61,6 +63,7 @@ async function verifyPaidSession(sessionId: string | undefined): Promise<PaidSes
       currency: session.currency,
       monthlyCare: session.metadata?.serviceId === "monthly-care",
       itSolutions: session.metadata?.serviceId === "it-solutions",
+      searchPackage: session.metadata?.serviceId === "seo-ago-geo",
     };
   } catch {
     return emptySession;
@@ -73,9 +76,8 @@ export default async function PaySuccessPage({
   searchParams: Promise<{ session_id?: string }>;
 }) {
   const params = await searchParams;
-  const { paid, ref, user, value, currency, monthlyCare, itSolutions } = await verifyPaidSession(
-    params.session_id,
-  );
+  const { paid, ref, user, value, currency, monthlyCare, itSolutions, searchPackage } =
+    await verifyPaidSession(params.session_id);
 
   if (!paid) {
     return (
@@ -133,7 +135,9 @@ export default async function PaySuccessPage({
           ? `${SITE.founder.name} will follow up for access and this month’s list.`
           : itSolutions
             ? `${SITE.founder.name} will follow up to confirm the systems in this package.`
-            : `${SITE.founder.name} will follow up shortly to confirm next steps.`}
+            : searchPackage
+              ? `${SITE.founder.name} will follow up to confirm the site and this first invoice.`
+              : `${SITE.founder.name} will follow up shortly to confirm next steps.`}
       </p>
       {ref && (
         <p className="mt-3 max-w-md break-all text-xs text-pearl/30">Ref: {ref}</p>

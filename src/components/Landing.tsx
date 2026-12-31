@@ -25,7 +25,7 @@ export function Landing() {
             />
           </h1>
           <p className="mx-auto mt-6 max-w-md text-center text-base leading-relaxed text-pearl/70 sm:text-lg">
-            Websites, software, and IT for businesses that want the work handled with care.
+            Websites, software, IT, and search for businesses that want the work handled with care.
           </p>
 
           <ul className="mt-12 grid gap-3 sm:grid-cols-2">

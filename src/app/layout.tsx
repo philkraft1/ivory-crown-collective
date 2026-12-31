@@ -30,6 +30,7 @@ export const metadata: Metadata = {
     "web apps",
     "app development",
     "IT solutions",
+    "SEO",
     "New Jersey",
   ],
   authors: [{ name: SITE.name, url: SITE.url }],

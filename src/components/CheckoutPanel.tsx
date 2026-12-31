@@ -15,7 +15,7 @@ type CheckoutContextValue = {
   canPay: boolean;
   loadingId: string | null;
   error: string;
-  start: (offeringId: string) => Promise<void>;
+  start: (offeringId: string | readonly string[]) => Promise<void>;
   action: string;
   onToken: (token: string) => void;
   turnstileRef: RefObject<TurnstileHandle | null>;
@@ -45,20 +45,26 @@ export function CheckoutPanel({
   const onToken = useCallback((token: string) => setTurnstileToken(token), []);
   const canPay = Boolean(turnstileToken.trim());
 
-  async function start(offeringId: string) {
+  async function start(offeringId: string | readonly string[]) {
     if (!canPay) {
       setError("Complete the check below to enable payment.");
       return;
     }
 
-    setLoadingId(offeringId);
+    const selectedIds = typeof offeringId === "string" ? [offeringId] : [...offeringId];
+    const loadingKey = selectedIds.join(",");
+    setLoadingId(loadingKey);
     setError("");
 
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ offeringId, turnstileToken }),
+        body: JSON.stringify(
+          selectedIds.length === 1
+            ? { offeringId: selectedIds[0], turnstileToken }
+            : { offeringIds: selectedIds, turnstileToken },
+        ),
       });
       const payload = (await response.json()) as { url?: string; error?: string };
 

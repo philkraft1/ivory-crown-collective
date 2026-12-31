@@ -1,8 +1,10 @@
+import { SEARCH_DOOR } from "@/lib/search";
+
 export const SITE = {
   name: "Ivory Crown Collective",
   url: "https://ivorycrowncollective.com",
   description:
-    "Ivory Crown Collective builds websites, software, and IT systems. Choose a service to get started.",
+    "Ivory Crown Collective builds websites, software, IT systems, and search packages. Choose a service to get started.",
   phoneDisplay: "(732) 233-8516",
   phoneTel: "+17322338516",
   // Normalized from phil@ivorycrowncollective@gmail.com (invalid double-@)
@@ -72,12 +74,19 @@ export const CARE_DOOR = {
   interest: "Monthly website care",
 } as const;
 
+export { SEARCH_DOOR };
+
 export const DOORS = [
   ...SERVICES.map((service) => ({
     href: service.href,
     title: service.title,
     line: service.line,
   })),
+  {
+    href: SEARCH_DOOR.href,
+    title: SEARCH_DOOR.title,
+    line: SEARCH_DOOR.line,
+  },
   {
     href: CARE_DOOR.href,
     title: CARE_DOOR.title,
