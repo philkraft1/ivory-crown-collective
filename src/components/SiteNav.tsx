@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { CARE_DOOR, SERVICES, SITE } from "@/lib/site";
+import { CARE_DOOR, SEARCH_DOOR, SERVICES, SITE } from "@/lib/site";
 
 const serviceLinks = [
   ...SERVICES.map((service) => ({
@@ -12,6 +12,11 @@ const serviceLinks = [
     label: service.title,
     line: service.line,
   })),
+  {
+    href: SEARCH_DOOR.href,
+    label: SEARCH_DOOR.title,
+    line: SEARCH_DOOR.line,
+  },
   {
     href: CARE_DOOR.href,
     label: CARE_DOOR.title,

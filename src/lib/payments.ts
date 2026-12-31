@@ -3,7 +3,8 @@ export type PayServiceId =
   | "software-apps"
   | "it-solutions"
   | "consult"
-  | "monthly-care";
+  | "monthly-care"
+  | "seo-ago-geo";
 
 export type PayOffering = {
   id: string;
@@ -93,16 +94,129 @@ export const PAY_OFFERINGS: PayOffering[] = [
     amountCents: 80000,
     label: "$800",
   },
+  {
+    id: "site-pro",
+    serviceId: "seo-ago-geo",
+    title: "Pro site",
+    description:
+      "A site of up to 6 pages, laid out for a phone, with titles, meta, and a clear contact path.",
+    amountCents: 180000,
+    label: "$1,800",
+  },
+  {
+    id: "site-ultra",
+    serviceId: "seo-ago-geo",
+    title: "Ultra site",
+    description:
+      "A site of up to 12 pages, with on-page SEO, LocalBusiness schema, and stronger service pages.",
+    amountCents: 280000,
+    label: "$2,800",
+  },
+  {
+    id: "site-ultimate",
+    serviceId: "seo-ago-geo",
+    title: "Ultimate site",
+    description:
+      "A site of up to 20 pages, with service and area pages, fuller schema, and copy polish.",
+    amountCents: 420000,
+    label: "$4,200",
+  },
+  {
+    id: "search-pro-month",
+    serviceId: "seo-ago-geo",
+    title: "Pro search — one month",
+    description:
+      "One month of SEO, AGO, and GEO for one location: about 10 keywords, Business Profile posts, FAQ and schema on key pages, two pages improved, and 10 AI prompts tracked.",
+    amountCents: 50000,
+    label: "$500",
+  },
+  {
+    id: "search-ultra-month",
+    serviceId: "seo-ago-geo",
+    title: "Ultra search — one month",
+    description:
+      "One month of SEO, AGO, and GEO for up to 3 locations: about 25 keywords, weekly Business Profile posts, four pages, citations, and 25 AI prompts tracked.",
+    amountCents: 100000,
+    label: "$1,000",
+  },
+  {
+    id: "search-ultimate-month",
+    serviceId: "seo-ago-geo",
+    title: "Ultimate search — one month",
+    description:
+      "One month of SEO, AGO, and GEO for a wider service area: about 50 keywords, eight pages, more citations, a competitor gap pass, and 50 AI prompts tracked.",
+    amountCents: 150000,
+    label: "$1,500",
+  },
+  {
+    id: "bundle-pro-first",
+    serviceId: "seo-ago-geo",
+    title: "Pro package — first invoice",
+    description:
+      "Pro site, the first month of Pro search, and the first month of Site care.",
+    amountCents: 245000,
+    label: "$2,450",
+  },
+  {
+    id: "bundle-ultra-first",
+    serviceId: "seo-ago-geo",
+    title: "Ultra package — first invoice",
+    description:
+      "Ultra site, the first month of Ultra search, and the first month of Site and app care.",
+    amountCents: 420000,
+    label: "$4,200",
+  },
+  {
+    id: "bundle-ultimate-first",
+    serviceId: "seo-ago-geo",
+    title: "Ultimate package — first invoice",
+    description:
+      "Ultimate site, the first month of Ultimate search, and the first month of Full monthly support.",
+    amountCents: 650000,
+    label: "$6,500",
+  },
+  {
+    id: "search-care-pro-month",
+    serviceId: "seo-ago-geo",
+    title: "Pro search and care — one month",
+    description: "One later month of Pro search and Site care, after the site is live.",
+    amountCents: 65000,
+    label: "$650",
+  },
+  {
+    id: "search-care-ultra-month",
+    serviceId: "seo-ago-geo",
+    title: "Ultra search and care — one month",
+    description: "One later month of Ultra search and Site and app care, after the site is live.",
+    amountCents: 140000,
+    label: "$1,400",
+  },
+  {
+    id: "search-care-ultimate-month",
+    serviceId: "seo-ago-geo",
+    title: "Ultimate search and care — one month",
+    description:
+      "One later month of Ultimate search and Full monthly support, after the site is live.",
+    amountCents: 230000,
+    label: "$2,300",
+  },
 ];
 
 export const DEPOSIT_OFFERINGS = PAY_OFFERINGS.filter(
-  (item) => item.serviceId !== "monthly-care" && item.serviceId !== "it-solutions",
+  (item) =>
+    item.serviceId !== "monthly-care" &&
+    item.serviceId !== "it-solutions" &&
+    item.serviceId !== "seo-ago-geo",
 );
 
 export const IT_OFFERINGS = PAY_OFFERINGS.filter((item) => item.serviceId === "it-solutions");
 
 export const MONTHLY_CARE_OFFERINGS = PAY_OFFERINGS.filter(
   (item) => item.serviceId === "monthly-care",
+);
+
+export const SEARCH_OFFERINGS = PAY_OFFERINGS.filter(
+  (item) => item.serviceId === "seo-ago-geo",
 );
 
 export function getOffering(id: string): PayOffering | undefined {

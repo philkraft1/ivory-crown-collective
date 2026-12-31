@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PAY_OFFERINGS } from "@/lib/payments";
+import { builderSelectionError } from "@/lib/search";
 
 export const CONTACT_INTERESTS = [
   "Web Design",
@@ -39,21 +40,48 @@ export const contactBodySchema = z.object({
 });
 
 const offeringIds = PAY_OFFERINGS.map((o) => o.id) as [string, ...string[]];
-
-export const checkoutBodySchema = z.object({
-  offeringId: z.enum(offeringIds, {
-    error: () => "Unknown payment option.",
-  }),
-  email: z
-    .union([
-      z.string().trim().email("Enter a valid email address.").max(254),
-      z.literal(""),
-      z.undefined(),
-    ])
-    .transform((v) => (v ? v : undefined))
-    .optional(),
-  turnstileToken: z.string().optional().default(""),
+const offeringIdSchema = z.enum(offeringIds, {
+  error: () => "Unknown payment option.",
 });
+
+export const checkoutBodySchema = z
+  .object({
+    offeringId: offeringIdSchema.optional(),
+    offeringIds: z.array(offeringIdSchema).min(1).max(3).optional(),
+    email: z
+      .union([
+        z.string().trim().email("Enter a valid email address.").max(254),
+        z.literal(""),
+        z.undefined(),
+      ])
+      .transform((v) => (v ? v : undefined))
+      .optional(),
+    turnstileToken: z.string().optional().default(""),
+  })
+  .superRefine((value, ctx) => {
+    const hasSingle = Boolean(value.offeringId);
+    const hasMany = Boolean(value.offeringIds?.length);
+
+    if (hasSingle === hasMany) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Choose a payment option.",
+        path: ["offeringId"],
+      });
+      return;
+    }
+
+    if (value.offeringIds) {
+      const problem = builderSelectionError(value.offeringIds);
+      if (problem) {
+        ctx.addIssue({
+          code: "custom",
+          message: problem,
+          path: ["offeringIds"],
+        });
+      }
+    }
+  });
 
 export function isAllowedStripeCheckoutUrl(url: string): boolean {
   try {

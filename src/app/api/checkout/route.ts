@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOffering, randomIntegrationSuffix } from "@/lib/payments";
+import { getOffering, randomIntegrationSuffix, type PayOffering } from "@/lib/payments";
 import { checkoutIdempotencyKey } from "@/lib/security/idempotency";
 import { clientIp } from "@/lib/security/rate-limit";
 import { guardBrowserPost, readJsonBody } from "@/lib/security/request-guard";
@@ -13,6 +13,19 @@ import { getSiteUrl, getStripe } from "@/lib/stripe";
 
 export function GET() {
   return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
+}
+
+function resolveOfferings(offeringId?: string, offeringIds?: string[]): PayOffering[] | null {
+  const ids = offeringIds?.length ? offeringIds : offeringId ? [offeringId] : [];
+  const offerings = ids.map((id) => getOffering(id));
+  if (offerings.some((item) => !item)) return null;
+  return offerings as PayOffering[];
+}
+
+function checkoutServiceId(offerings: PayOffering[]): PayOffering["serviceId"] {
+  if (offerings.some((item) => item.serviceId === "seo-ago-geo")) return "seo-ago-geo";
+  if (offerings.every((item) => item.serviceId === "monthly-care")) return "monthly-care";
+  return offerings[0]!.serviceId;
 }
 
 export async function POST(request: Request) {
@@ -36,8 +49,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: turnstile.error }, { status: 403 });
   }
 
-  const offering = getOffering(parsed.data.offeringId);
-  if (!offering) {
+  const offerings = resolveOfferings(parsed.data.offeringId, parsed.data.offeringIds);
+  if (!offerings?.length) {
     return NextResponse.json({ error: "Unknown payment option." }, { status: 400 });
   }
 
@@ -58,52 +71,58 @@ export async function POST(request: Request) {
     );
   }
 
+  const serviceId = checkoutServiceId(offerings);
+  const offeringKey = offerings.map((item) => item.id).join(",");
+  const needsSiteLink =
+    serviceId === "seo-ago-geo" || offerings.some((item) => item.serviceId === "monthly-care");
+
   try {
     const stripe = getStripe();
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: "usd",
-              unit_amount: offering.amountCents,
-              product_data: {
-                name: offering.title,
-                description: offering.description,
-                metadata: {
-                  offeringId: offering.id,
-                  serviceId: offering.serviceId,
-                },
+        line_items: offerings.map((offering) => ({
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: offering.amountCents,
+            product_data: {
+              name: offering.title,
+              description: offering.description,
+              metadata: {
+                offeringId: offering.id,
+                serviceId: offering.serviceId,
               },
             },
           },
-        ],
+        })),
         success_url: `${origin}/pay/success?session_id={CHECKOUT_SESSION_ID}`,
         customer_email: parsed.data.email,
         billing_address_collection: "auto",
         allow_promotion_codes: true,
         metadata: {
-          offeringId: offering.id,
-          serviceId: offering.serviceId,
+          offeringId: offeringKey,
+          serviceId,
           founder: `${SITE.founder.name}, ${SITE.founder.title}`,
         },
-        ...(offering.serviceId === "monthly-care"
+        ...(needsSiteLink
           ? {
               custom_fields: [
                 {
                   key: "month_list",
                   label: {
                     type: "custom" as const,
-                    custom: "Site link and this month's list",
+                    custom:
+                      serviceId === "seo-ago-geo"
+                        ? "Site link, or the business name if the site is new"
+                        : "Site link and this month's list",
                   },
                   type: "text" as const,
                   optional: false,
                 },
               ],
             }
-          : offering.serviceId === "it-solutions"
+          : serviceId === "it-solutions"
             ? {
                 custom_fields: [
                   {
@@ -119,13 +138,15 @@ export async function POST(request: Request) {
               }
             : {}),
         cancel_url:
-          offering.serviceId === "it-solutions"
+          serviceId === "it-solutions"
             ? `${origin}/services/it-solutions`
-            : `${origin}/pay/cancel`,
-        integration_identifier: `icc-${offering.serviceId}-${randomIntegrationSuffix()}`,
+            : serviceId === "seo-ago-geo"
+              ? `${origin}/services/seo-ago-geo`
+              : `${origin}/pay/cancel`,
+        integration_identifier: `icc-${serviceId}-${randomIntegrationSuffix()}`,
       },
       {
-        idempotencyKey: checkoutIdempotencyKey(offering.id, request),
+        idempotencyKey: checkoutIdempotencyKey(offeringKey, request),
       },
     );
 
