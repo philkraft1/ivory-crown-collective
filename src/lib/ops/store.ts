@@ -42,6 +42,7 @@ function emptyState(): OpsState {
     run: { status: "idle", cancel: false, label: "" },
     sweepIndex: 0,
     placesUsage: { day: "", dayCount: 0, month: "", monthCount: 0 },
+    modelUsage: { day: "", dayCount: 0, month: "", monthCount: 0 },
   };
 }
 
@@ -49,6 +50,12 @@ function withDefaults(state: OpsState): OpsState {
   const next: OpsState = {
     ...state,
     placesUsage: state.placesUsage ?? {
+      day: "",
+      dayCount: 0,
+      month: "",
+      monthCount: 0,
+    },
+    modelUsage: state.modelUsage ?? {
       day: "",
       dayCount: 0,
       month: "",

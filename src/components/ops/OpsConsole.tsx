@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CallerPractice } from "@/components/ops/CallerPractice";
-import type { ChatMessage, Lead, LeadStatus, PlacesQuota, RunState } from "@/lib/ops/types";
+import type { ChatMessage, Lead, LeadStatus, ModelQuota, PlacesQuota, RunState } from "@/lib/ops/types";
 import { DEFAULT_CATEGORIES, DEFAULT_TOWNS_732 } from "@/lib/ops/territory";
 
 type OpsPayload = {
@@ -12,6 +12,7 @@ type OpsPayload = {
   run: RunState;
   placesLive?: boolean;
   placesQuota?: PlacesQuota;
+  modelQuota?: ModelQuota;
   modelLive?: boolean;
   speechLive?: boolean;
 };
@@ -51,6 +52,7 @@ export function OpsConsole({
   initialRun,
   placesLive,
   initialQuota,
+  initialModelQuota,
   initialModelLive = false,
   initialSpeechLive = false,
 }: {
@@ -59,6 +61,7 @@ export function OpsConsole({
   initialRun: RunState;
   placesLive: boolean;
   initialQuota: PlacesQuota;
+  initialModelQuota: ModelQuota;
   initialModelLive?: boolean;
   initialSpeechLive?: boolean;
 }) {
@@ -67,6 +70,7 @@ export function OpsConsole({
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [run, setRun] = useState<RunState>(initialRun);
   const [quota, setQuota] = useState<PlacesQuota>(initialQuota);
+  const [modelQuota, setModelQuota] = useState<ModelQuota>(initialModelQuota);
   const [modelLive, setModelLive] = useState(initialModelLive);
   const [speechLive, setSpeechLive] = useState(initialSpeechLive);
   const [filter, setFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
@@ -149,6 +153,7 @@ export function OpsConsole({
     );
     setRun(json.run);
     if (json.placesQuota) setQuota(json.placesQuota);
+    if (json.modelQuota) setModelQuota(json.modelQuota);
     if (typeof json.modelLive === "boolean") setModelLive(json.modelLive);
     if (typeof json.speechLive === "boolean") setSpeechLive(json.speechLive);
     setSelectedId((current) => current ?? json.leads[0]?.id ?? null);
@@ -598,7 +603,11 @@ export function OpsConsole({
         >
           <div className="border-b border-white/10 px-4 py-3">
             <h2 className="font-[family-name:var(--font-cinzel)] text-xl">Room</h2>
-            <p className="text-xs text-pearl/50">You, Scout, Closer, and Caller share this chat.</p>
+            <p className="text-xs text-pearl/50">
+              {modelLive
+                ? `A conversation model key is configured. Scout, Closer, and Caller share this chat. ${modelQuota.remaining} model replies left today.`
+                : "No conversation model key is configured. Free-form questions will say so. Desk commands still work."}
+            </p>
           </div>
           <div ref={chatScrollRef} className="flex-1 space-y-3 overflow-auto p-4">
             {messages.map((message) => (

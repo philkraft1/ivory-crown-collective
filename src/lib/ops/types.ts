@@ -141,6 +141,23 @@ export type PlacesQuota = {
   remaining: number;
 };
 
+export type ModelUsage = {
+  day: string;
+  dayCount: number;
+  month: string;
+  monthCount: number;
+};
+
+export type ModelQuota = {
+  dailyCap: number;
+  monthlyCap: number;
+  usedToday: number;
+  usedThisMonth: number;
+  remainingToday: number;
+  remainingThisMonth: number;
+  remaining: number;
+};
+
 export type OpsState = {
   leads: Lead[];
   messages: ChatMessage[];
@@ -148,6 +165,7 @@ export type OpsState = {
   run: RunState;
   sweepIndex: number;
   placesUsage?: PlacesUsage;
+  modelUsage?: ModelUsage;
 };
 
 export const KEEP_THRESHOLD = 6;
