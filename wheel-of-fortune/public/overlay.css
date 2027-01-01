@@ -467,11 +467,13 @@ canvas.idle { animation: rock 2.8s ease-in-out infinite; }
 
 .turn-popup {
   position: absolute;
-  z-index: 6;
+  z-index: 10;
   top: 16%;
   left: 50%;
-  width: min(80%, 280px);
-  padding: 18px 16px 16px;
+  width: min(86%, 820px);
+  max-height: 52%;
+  padding: 18px 20px 16px;
+  overflow: hidden;
   text-align: center;
   border-radius: 28px;
   background: rgba(255, 251, 242, 0.97);
@@ -501,6 +503,62 @@ canvas.idle { animation: rock 2.8s ease-in-out infinite; }
   margin: 0 auto 8px;
   border: 4px solid #f6d36b;
   font-size: 48px;
+}
+
+.popup-letters {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.turn-popup .popup-letters-label {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+
+.popup-letter-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.popup-letter {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 7px;
+  font-family: "Bebas Neue", "Arial Black", sans-serif;
+  font-size: 20px;
+  line-height: 1;
+}
+
+#popup-used .popup-letter {
+  background: #d6d3d1;
+  color: #57534e;
+  text-decoration: line-through;
+}
+
+#popup-unused .popup-letter {
+  background: #134e4a;
+  color: #f8fafc;
+}
+
+.popup-letter.empty {
+  min-width: 0;
+  padding: 0 8px;
+  background: transparent;
+  color: #78716c;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
 }
 
 .turn-popup.show { animation: turn-pop 2.6s ease both; }
@@ -654,4 +712,9 @@ body { box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !imp
 .status-row { top: 50% !important; bottom: auto !important; }
 .board-wrap { top: 56% !important; bottom: auto !important; }
 .bottom { top: auto !important; bottom: 25% !important; }
-.turn-popup { top: 20% !important; }
+.turn-popup {
+  top: 18% !important;
+  width: min(86%, 820px) !important;
+  max-height: 54% !important;
+  z-index: 10 !important;
+}
