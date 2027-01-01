@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/overlay.css?v=17">
+  <link rel="stylesheet" href="/overlay.css?v=18">
 </head>
 <body>
   <main class="stage" id="stage">
@@ -113,9 +113,15 @@
       <div class="popup-photo" id="popup-photo"></div>
       <p>Your turn</p>
       <strong id="popup-name"></strong>
+      <div class="popup-letters">
+        <p class="popup-letters-label">Used</p>
+        <div id="popup-used" class="popup-letter-row" aria-label="Used letters"></div>
+        <p class="popup-letters-label">Unused</p>
+        <div id="popup-unused" class="popup-letter-row" aria-label="Unused letters"></div>
+      </div>
     </div>
     <div id="confetti" class="confetti"></div>
   </main>
-  <script src="/overlay.js?v=17"></script>
+  <script src="/overlay.js?v=18"></script>
 </body>
 </html>

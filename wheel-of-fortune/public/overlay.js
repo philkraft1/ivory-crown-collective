@@ -8,6 +8,9 @@ const players = document.getElementById('players');
 const popup = document.getElementById('turn-popup');
 const popupPhoto = document.getElementById('popup-photo');
 const popupName = document.getElementById('popup-name');
+const popupUsed = document.getElementById('popup-used');
+const popupUnused = document.getElementById('popup-unused');
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const indicator = document.getElementById('turn-indicator');
 const indicatorPhoto = document.getElementById('indicator-photo');
 const indicatorName = document.getElementById('indicator-name');
@@ -208,6 +211,7 @@ function renderTurn(next) {
   announcedId = player.id;
   popupName.textContent = player.name;
   paintPhoto(popupPhoto, player);
+  renderPopupLetters(next.called || []);
   popup.hidden = false;
   popup.classList.remove('show');
   void popup.offsetWidth;
@@ -217,6 +221,32 @@ function renderTurn(next) {
     popup.classList.remove('show');
     popup.hidden = true;
   }, 2600);
+}
+
+function renderPopupLetters(calledLetters) {
+  const usedSet = new Set(
+    (calledLetters || []).map((letter) => String(letter || '').toUpperCase()).filter((letter) => /^[A-Z]$/.test(letter)),
+  );
+  fillLetterRow(popupUsed, ALPHABET.filter((letter) => usedSet.has(letter)));
+  fillLetterRow(popupUnused, ALPHABET.filter((letter) => !usedSet.has(letter)));
+}
+
+function fillLetterRow(node, letters) {
+  if (!node) return;
+  node.replaceChildren();
+  if (!letters.length) {
+    const empty = document.createElement('span');
+    empty.className = 'popup-letter empty';
+    empty.textContent = 'None yet';
+    node.appendChild(empty);
+    return;
+  }
+  for (const letter of letters) {
+    const chip = document.createElement('span');
+    chip.className = 'popup-letter';
+    chip.textContent = letter;
+    node.appendChild(chip);
+  }
 }
 
 function initial(name) {
